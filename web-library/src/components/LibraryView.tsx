@@ -16,6 +16,19 @@ interface Props {
 const PAGE_SIZE_OPTIONS = [50, 100, 200];
 const DEFAULT_PAGE_SIZE = 50;
 
+// The API returns parent and child items in one flat list, so the item list has
+// to filter the children out itself. Attachments and notes hang off regular
+// items; annotations hang off attachments (see Zotero_Item::save() — an
+// annotation's parent must be a PDF/EPUB/HTML attachment). Without `annotation`
+// here, highlights leak into the list as top-level rows titled "(Untitled)",
+// since annotation items have no `title` field.
+//
+// Leading `-` negates the whole ` || ` list server-side, i.e.
+// `itemTypeID NOT IN (...)`. The spaces around `||` are required — the server
+// splits on /\s+\|\|\s+/ and rejects the value as an invalid itemType without
+// them.
+const ITEM_TYPE_FILTER = '-attachment || note || annotation';
+
 export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) {
   const publicMode = !!publicGroup;
   // "?view=groups" (from the Group Library nav item) starts focused on the
@@ -57,7 +70,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
   // in the sidebar (same itemType filter as the items view, so it matches).
   useEffect(() => {
     if (!userInfo) return;
-    fetchItems('user', userInfo.userID, { limit: '1', itemType: '-attachment || note' })
+    fetchItems('user', userInfo.userID, { limit: '1', itemType: ITEM_TYPE_FILTER })
       .then((r) => setLibraryItemCount(r.totalResults))
       .catch(() => setLibraryItemCount(null));
   }, [userInfo?.userID]);
@@ -90,7 +103,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
         start: String((page - 1) * pageSize),
         sort: sortField,
         direction: sortDirection,
-        itemType: '-attachment || note',
+        itemType: ITEM_TYPE_FILTER,
       };
       if (searchQuery) {
         params.q = searchQuery;
