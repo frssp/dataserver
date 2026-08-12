@@ -137,6 +137,26 @@ export async function fetchTags(
   return apiFetch<ZoteroTag[]>(`${prefix}/tags`);
 }
 
+// Direct children of an item: notes and attachments for a regular item,
+// annotations for a PDF/EPUB/HTML attachment. Grandchildren (an item's
+// annotations) need a second call against the attachment.
+//
+// Deliberately not routed through apiFetch(): annotations are gated on the
+// key's note permission, so a 403 here is a normal "you can't see these"
+// answer rather than an expired session, and must not log the user out.
+export async function fetchChildren(
+  type: 'user' | 'group',
+  id: number,
+  itemKey: string,
+): Promise<ZoteroItem[]> {
+  const prefix = type === 'user' ? `/users/${id}` : `/groups/${id}`;
+  const res = await fetch(`${prefix}/items/${itemKey}/children?format=json`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return res.json();
+}
+
 export async function fetchItemByKey(
   type: 'user' | 'group',
   id: number,
