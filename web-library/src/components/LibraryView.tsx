@@ -253,7 +253,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
           />
         </div>
         <div className="right-panel">
-          <ItemDetail item={selectedItem} />
+          <ItemDetail item={selectedItem} library={library} />
         </div>
       </div>
       )}

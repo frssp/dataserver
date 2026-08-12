@@ -1,13 +1,30 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { RichText } from '../utils/richText';
-import type { ZoteroItem } from '../types/zotero';
+import { fetchChildren } from '../api/zotero';
+import type { ZoteroItem, LibraryContext } from '../types/zotero';
 
 interface Props {
   item: ZoteroItem | null;
+  library: LibraryContext;
 }
 
-type Tab = 'info' | 'notes' | 'tags';
+type Tab = 'info' | 'notes' | 'annotations' | 'tags';
+
+// Annotations belong to the attachment they were made on, not to the item, so
+// they're kept grouped by source rather than flattened.
+interface AnnotationGroup {
+  attachment: ZoteroItem;
+  annotations: ZoteroItem[];
+}
+
+const ANNOTATION_TYPE_LABELS: Record<string, string> = {
+  highlight: 'Highlight',
+  underline: 'Underline',
+  note: 'Note',
+  image: 'Image',
+  ink: 'Ink',
+};
 
 const DISPLAY_FIELDS: { key: string; label: string }[] = [
   { key: 'itemType', label: 'Item Type' },
@@ -42,8 +59,118 @@ function formatCreatorName(creator: {
   return [creator.lastName, creator.firstName].filter(Boolean).join(', ');
 }
 
-export default function ItemDetail({ item }: Props) {
+// annotationSortIndex is zero-padded ("00015|000000|00000"), so plain string
+// ordering puts annotations in reading order.
+function bySortIndex(a: ZoteroItem, b: ZoteroItem): number {
+  return String(a.data.annotationSortIndex || '').localeCompare(
+    String(b.data.annotationSortIndex || ''),
+  );
+}
+
+function Annotation({ item }: { item: ZoteroItem }) {
+  const text = String(item.data.annotationText || '').trim();
+  const comment = String(item.data.annotationComment || '').trim();
+  const page = item.data.annotationPageLabel;
+  const type = item.data.annotationType;
+  // Image and ink annotations have no text of their own — the type line is all
+  // there is to show for them without the PDF.
+  const typeLabel = ANNOTATION_TYPE_LABELS[type] || type || 'Annotation';
+
+  return (
+    <div
+      className="annotation"
+      style={{ borderLeftColor: item.data.annotationColor || 'var(--border)' }}
+    >
+      {text && <div className="annotation-text">{text}</div>}
+      {comment && <div className="annotation-comment">{comment}</div>}
+      <div className="annotation-meta">
+        {typeLabel}
+        {page ? ` · p. ${page}` : ''}
+      </div>
+    </div>
+  );
+}
+
+export default function ItemDetail({ item, library }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('info');
+  const [children, setChildren] = useState<ZoteroItem[] | null>(null);
+  const [groups, setGroups] = useState<AnnotationGroup[] | null>(null);
+  const [loadingAnnotations, setLoadingAnnotations] = useState(false);
+
+  const itemKey = item?.key ?? null;
+  // numChildren comes back as `false`, not 0, when the key can't see notes, so
+  // this has to be a falsy check rather than a comparison against 0.
+  const hasChildren = !!item?.meta.numChildren;
+
+  // Stage 1, on selection: one request yields the child notes in full plus the
+  // attachment list, and each attachment reports its own annotation count in
+  // meta.numChildren. That's enough to label both tabs without fetching any
+  // annotation bodies. Items with no children skip the request entirely.
+  useEffect(() => {
+    setChildren(null);
+    setGroups(null);
+    // An in-flight stage 2 for the previous item bails out on its cancelled
+    // flag without clearing this, so it has to be reset here or the new item
+    // is stuck showing "Loading…".
+    setLoadingAnnotations(false);
+    if (!itemKey || !hasChildren) return;
+    let cancelled = false;
+    fetchChildren(library.type, library.id, itemKey)
+      .then((c) => !cancelled && setChildren(c))
+      .catch(() => !cancelled && setChildren([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [itemKey, hasChildren, library.type, library.id]);
+
+  const childNotes = useMemo(
+    () => (children || []).filter((c) => c.data.itemType === 'note'),
+    [children],
+  );
+
+  // Only PDF attachments report an annotation count (Zotero_Item::
+  // getUncachedResponseProps), so EPUB and snapshot annotations stay invisible
+  // here. Reaching them would mean a speculative request per attachment.
+  const annotatedAttachments = useMemo(
+    () =>
+      (children || []).filter(
+        (c) => c.data.itemType === 'attachment' && c.meta.numChildren,
+      ),
+    [children],
+  );
+
+  const annotationCount = annotatedAttachments.reduce(
+    (n, a) => n + (a.meta.numChildren || 0),
+    0,
+  );
+
+  // Stage 2: annotation bodies, fetched only once the tab is opened and only
+  // for attachments already known to have some.
+  useEffect(() => {
+    if (activeTab !== 'annotations' || groups !== null || !annotatedAttachments.length) {
+      return;
+    }
+    let cancelled = false;
+    setLoadingAnnotations(true);
+    Promise.all(
+      annotatedAttachments.map((attachment) =>
+        fetchChildren(library.type, library.id, attachment.key)
+          .then((annotations) => ({ attachment, annotations }))
+          .catch(() => ({ attachment, annotations: [] as ZoteroItem[] })),
+      ),
+    ).then((res) => {
+      if (cancelled) return;
+      setGroups(
+        res
+          .filter((g) => g.annotations.length > 0)
+          .map((g) => ({ ...g, annotations: [...g.annotations].sort(bySortIndex) })),
+      );
+      setLoadingAnnotations(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, annotatedAttachments, groups, library.type, library.id]);
 
   if (!item) {
     return (
@@ -53,10 +180,13 @@ export default function ItemDetail({ item }: Props) {
     );
   }
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'info', label: 'Info' },
-    { key: 'notes', label: 'Notes' },
-    { key: 'tags', label: 'Tags' },
+  const childrenPending = hasChildren && children === null;
+
+  const tabs: { key: Tab; label: string; count: number }[] = [
+    { key: 'info', label: 'Info', count: 0 },
+    { key: 'notes', label: 'Notes', count: childNotes.length },
+    { key: 'annotations', label: 'Annotations', count: annotationCount },
+    { key: 'tags', label: 'Tags', count: item.data.tags?.length || 0 },
   ];
 
   return (
@@ -69,6 +199,7 @@ export default function ItemDetail({ item }: Props) {
             onClick={() => setActiveTab(tab.key)}
           >
             {tab.label}
+            {tab.count > 0 && <span className="detail-tab-count">{tab.count}</span>}
           </button>
         ))}
       </div>
@@ -132,13 +263,51 @@ export default function ItemDetail({ item }: Props) {
 
         {activeTab === 'notes' && (
           <div className="detail-notes">
-            {item.data.note ? (
+            {/* A note item selected directly carries its own body; a regular
+                item's notes are children fetched above. */}
+            {item.data.note && (
               <div
                 className="note-content"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.data.note) }}
               />
+            )}
+            {childNotes.map((note) => (
+              <div key={note.key} className="note-card">
+                <div
+                  className="note-content"
+                  dangerouslySetInnerHTML={{
+                    __html: DOMPurify.sanitize(String(note.data.note || '')),
+                  }}
+                />
+              </div>
+            ))}
+            {!item.data.note && childNotes.length === 0 && (
+              <p className="empty-message">{childrenPending ? 'Loading…' : 'No notes'}</p>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'annotations' && (
+          <div className="detail-annotations">
+            {childrenPending || loadingAnnotations ? (
+              <p className="empty-message">Loading…</p>
+            ) : groups && groups.length > 0 ? (
+              groups.map((group) => (
+                <div key={group.attachment.key} className="annotation-group">
+                  {/* Naming the source only earns its space when annotations
+                      come from more than one attachment. */}
+                  {groups.length > 1 && (
+                    <div className="annotation-source">
+                      {group.attachment.data.title || 'Attachment'}
+                    </div>
+                  )}
+                  {group.annotations.map((annotation) => (
+                    <Annotation key={annotation.key} item={annotation} />
+                  ))}
+                </div>
+              ))
             ) : (
-              <p className="empty-message">No notes</p>
+              <p className="empty-message">No annotations</p>
             )}
           </div>
         )}

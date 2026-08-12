@@ -939,3 +939,66 @@ a.nav-user:hover { color: #c1302b; }
 .note-content p {
   margin-bottom: 8px;
 }
+
+.detail-tab-count {
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: var(--accent-light);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.note-card {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: var(--bg-header);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+}
+
+/* ── Annotations ─────────────────────────────────────────── */
+.annotation-group {
+  margin-bottom: 12px;
+}
+
+.annotation-source {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  word-break: break-word;
+}
+
+/* The left border carries annotationColor, so the user's own colour coding
+   survives into the list. */
+.annotation {
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--border);
+  background: var(--bg-header);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.annotation-text {
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.annotation-comment {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.annotation-meta {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
