@@ -1,0 +1,16 @@
+# Garage (S3-compatible object storage) for attachment/PDF file sync.
+# Single-node setup. Secrets come from env vars (GARAGE_RPC_SECRET) set in
+# docker-compose.yml / docker/.env, so this file holds no secrets.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+replication_factor = 1
+
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+# Must match ZOTERO_S3_REGION
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"

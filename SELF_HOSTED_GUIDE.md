@@ -2,7 +2,7 @@
 
 A guide for deploying a private Zotero metadata sync server using Docker.
 This setup supports items, collections, tags, saved searches, notes, and group libraries.
-File/PDF sync is **not included** — this is metadata only.
+File/PDF sync is **optional** — see [section 11](#11-filepdf-sync-optional) to enable it.
 
 ---
 
@@ -520,6 +520,86 @@ docker compose exec -T mysql mysql -uroot -pzotero_root_pw < backup_20260317.sql
 # Start everything
 docker compose up -d
 ```
+
+---
+
+## 11. File/PDF Sync (optional)
+
+Attachment files (PDFs, snapshots) are stored in **Garage**, a small
+self-hosted S3-compatible object store that runs as an extra container.
+The Zotero client uploads and downloads files **directly** to Garage, so its
+S3 port (default `3900`) must be reachable from client machines, just like
+the API port.
+
+### Enable it
+
+Add these to `docker/.env` (generate the secrets with the commands shown):
+
+```bash
+ZOTERO_S3_BUCKET=zotero
+# Address Zotero clients use to reach Garage
+ZOTERO_S3_PUBLIC_ENDPOINT=http://192.168.1.10:3900
+# echo GK$(openssl rand -hex 12)
+ZOTERO_S3_ACCESS_KEY=GK...
+# openssl rand -hex 32
+ZOTERO_S3_SECRET_KEY=...
+# openssl rand -hex 32
+GARAGE_RPC_SECRET=...
+GARAGE_CAPACITY=100G
+```
+
+Then start Garage, initialize it, and regenerate `config.inc.php`:
+
+```bash
+cd docker
+docker compose --profile files up -d
+./storage-init.sh            # creates layout, access key and bucket (safe to re-run)
+docker compose exec php-fpm rm include/config/config.inc.php
+docker compose restart php-fpm
+```
+
+Always pass `--profile files` to `docker compose up` from now on, or Garage
+won't start.
+
+On an **existing** deployment, also create the two institutional-quota
+tables that file uploads query (new installs get them from
+`init-db/04-www-schema.sql`):
+
+```bash
+sed -n '/storage_institutions/,$p' init-db/04-www-schema.sql | \
+  docker compose exec -T mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" zotero_www_dev
+```
+
+### Verify
+
+```bash
+python3 docker/test-file-sync.py http://192.168.1.10:8080/ <userID> <apiKey>
+python3 docker/test-file-sync.py http://192.168.1.10:8080/ groups/<groupID> <apiKey>
+```
+
+The script uploads a test PDF the way the Zotero client does, downloads it
+again, checks deduplication, and deletes its test items. It should end with
+`PASS`.
+
+### Client settings
+
+In Zotero → Settings → Sync → **File Syncing**, check *Sync attachment files
+in My Library using Zotero* (and the same for group libraries).
+
+### Notes
+
+- **Quota**: 300 MB per user by default; group files count against the group
+  owner. Per-user quota (in MB) lives in `zotero_master.storageAccounts`.
+- **Group libraries**: files sync only when the group's `fileEditing` is
+  `members` or `admins`. New groups are created with `none`; until the admin
+  UI exposes it, run
+  ``UPDATE zotero_master.`groups` SET fileEditing='members' WHERE groupID=<id>;``
+  and then `docker compose restart memcached`.
+- **Backups**: back up the `garage_meta` and `garage_data` Docker volumes
+  together with the MySQL dump.
+- **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the
+  `Host` header unchanged (download URLs are signed for it) and set
+  `ZOTERO_S3_PUBLIC_ENDPOINT` to the `https://` address.
 
 ---
 

@@ -50,3 +50,20 @@ CREATE TABLE IF NOT EXISTS GDN_User (
   UserID INT UNSIGNED NOT NULL PRIMARY KEY,
   Banned TINYINT(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Institutional storage quotas (zotero.org feature). Queried by
+-- Zotero_Storage::getInstitutionalUserQuota() on every file upload, so the
+-- tables must exist for file sync to work. Leave empty unless you want to
+-- grant quota by e-mail domain or address.
+CREATE TABLE IF NOT EXISTS storage_institutions (
+  institutionID INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  domain VARCHAR(255) NOT NULL DEFAULT '',
+  domainBlacklist VARCHAR(255) NOT NULL DEFAULT '',
+  storageQuota INT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS storage_institution_email (
+  institutionID INT UNSIGNED NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  PRIMARY KEY (institutionID, email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

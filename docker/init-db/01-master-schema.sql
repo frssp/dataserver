@@ -1,6 +1,9 @@
 -- Load master schema and core data
 USE zotero_master;
+-- master.schema creates loginSessions before the users/keys tables it references
+SET FOREIGN_KEY_CHECKS=0;
 SOURCE /docker-entrypoint-initdb.d/master.schema;
+SET FOREIGN_KEY_CHECKS=1;
 SOURCE /docker-entrypoint-initdb.d/coredata.schema;
 
 -- Register shard host — address must be reachable from PHP container
