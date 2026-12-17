@@ -2,7 +2,7 @@
 
 ## Project Goal
 Build a self-hosted Zotero sync server for internal (corporate) use where zotero.org is blocked.
-**Scope: Metadata sync only (items, collections, tags, notes, groups). NO file/PDF sync.**
+**Scope: Metadata sync (items, collections, tags, notes, groups), plus optional attachment/PDF file sync via a self-hosted S3-compatible store (Garage). See SELF_HOSTED_GUIDE.md §11.**
 
 ## Core Principle
 **Minimize code changes.** Only patch what is strictly necessary for self-hosting. Prefer config-level solutions over code modifications. Do not refactor, reorganize, or "improve" existing code.
@@ -30,10 +30,11 @@ This is a fork of `zotero/dataserver` (PHP, AGPL-3.0). The companion client repo
 - **PHP 8.x + php-fpm** — with extensions: mysqli, memcached, redis, mbstring, xml, json, curl
 - **Nginx** — reverse proxy to php-fpm
 - **Translation server** — `zotero/translation-server` Docker image, used for BibTeX/RIS/CSL export
+- **Garage** (optional, compose profile `files`) — S3-compatible storage for file/PDF sync. Clients upload/download directly to it (`ZOTERO_S3_PUBLIC_ENDPOINT`); the server uses `ZOTERO_S3_ENDPOINT`. `vendor/aws/aws-sdk-php` is the real SDK trimmed to S3+STS (other services and DynamoDB are stubs).
 
 ### Services NOT Required (for metadata-only sync)
 
-- AWS S3 / MinIO (file storage)
+- AWS S3 (Garage replaces it when file sync is enabled; MinIO is unmaintained since 2026)
 - Elasticsearch (fulltext search)
 - Citation server (citeproc)
 - SNS/SQS (notifications)
