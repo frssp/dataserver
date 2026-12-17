@@ -214,16 +214,16 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 
 				<h3 class="substep-h3"><span class="substep">2</span>로그인</h3>
 				<ol>
-					<li><span class="kbd">설정 Settings</span> → <strong>동기화 Sync</strong> 를 엽니다.</li>
+					<li><span class="kbd">설정 Settings</span> → <strong>계정 Account</strong> 를 엽니다. (Zotero 9 이하는 <strong>동기화 Sync</strong> 탭)</li>
 					<li><strong>로그인(Sign In / Link Account)</strong> 을 클릭하면 브라우저에 로그인 페이지가 열립니다.</li>
 					<li>가입할 때 쓴 <strong>사용자명(또는 이메일)과 비밀번호</strong>를 입력하고 확인합니다. 데스크톱 앱이 접근 권한을 자동으로 받아옵니다.</li>
-					<li>다시 <strong>동기화 Sync</strong> 화면에 계정이 연결되어 표시됩니다. 도구 모음의 <strong>동기화 버튼</strong>(초록색 회전 화살표)을 눌러 동기화합니다.</li>
+					<li>다시 <strong>계정 Account</strong> 화면에 계정이 연결되어 표시됩니다. 도구 모음의 <strong>동기화 버튼</strong>(초록색 회전 화살표)을 눌러 동기화합니다.</li>
 				</ol>
 				<div class="shots">
 					<figure class="shot">
-						<span class="shot-frame"><img src="/manual/sync-signin.png" alt="Zotero 설정 → 동기화의 로그인 패널" onerror="this.closest('.shot').classList.add('missing')"></span>
+						<span class="shot-frame"><img src="/manual/sync-signin.png" alt="Zotero 설정 → 계정의 로그인 패널" onerror="this.closest('.shot').classList.add('missing')"></span>
 						<div class="shot-missing">📷 스크린샷 자리 — <code>/manual/sync-signin.png</code></div>
-						<figcaption><span class="cap-num">1</span>Zotero 데스크톱 앱: 설정 → 동기화의 로그인(Sign In / Link Account) 버튼</figcaption>
+						<figcaption><span class="cap-num">1</span>Zotero 데스크톱 앱: 설정 → 계정(Account)의 로그인(Sign In / Link Account) 버튼</figcaption>
 					</figure>
 					<figure class="shot">
 						<span class="shot-frame"><img src="/manual/sync-signin-web.png" alt="브라우저에 열리는 로그인 폼" onerror="this.closest('.shot').classList.add('missing')"></span>
@@ -231,7 +231,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 						<figcaption><span class="cap-num">2</span>클릭하면 브라우저에 열리는 로그인 페이지 (사용자명·비밀번호 입력)</figcaption>
 					</figure>
 				</div>
-				<div class="note"><strong>브라우저 로그인이 안 열리면(또는 구버전이면):</strong> <a href="/account.php">Account</a> 페이지에서 API 키를 발급한 뒤, Zotero의 동기화 설정에 그 키를 직접 입력해도 됩니다.</div>
+				<div class="note"><strong>브라우저에서 로그인했는데 Zotero가 계속 대기 중이면:</strong> Zotero 10부터는 로그인 키를 운영체제 키체인(macOS 키체인, Windows 자격 증명 관리자, Linux는 GNOME Keyring/KWallet)에 암호화해 저장합니다. 키체인 잠금 해제 창이 떴다면 비밀번호를 입력하세요. Linux에서 키체인이 없으면 <code>gnome-keyring</code> 같은 secret service를 설치한 뒤 다시 로그인하세요. 브라우저 자체가 안 열리면 서버 관리자에게 서버 주소(<code>ZOTERO_BASE_URL</code>)가 이 PC에서 접속 가능한지 확인을 요청하세요.</div>
 
 				<h3>평소 사용</h3>
 				<ul>
@@ -239,7 +239,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					<li><strong>동기화 버튼</strong>을 누르면(또는 자동 동기화로) 변경 내용이 서버에 반영됩니다.</li>
 					<li>다른 컴퓨터에서도 같은 설정을 하고 같은 계정으로 로그인하면 동일한 라이브러리를 사용할 수 있습니다.</li>
 				</ul>
-				<div class="note warn"><strong>파일은 동기화되지 않습니다.</strong> 첨부 파일·PDF는 업로드되지 않으니, 동기화 설정의 "파일 동기화(File Syncing)" 옵션은 꺼 두세요. 이 서버는 라이브러리(메타데이터) 동기화만 동작합니다.</div>
+				<div class="note warn"><strong>파일은 동기화되지 않습니다.</strong> 첨부 파일·PDF는 업로드되지 않으니, 계정(Account) 설정의 "파일 동기화(File Syncing)" 옵션은 꺼 두세요. 이 서버는 라이브러리(메타데이터) 동기화만 동작합니다.</div>
 			</section>
 
 			<section id="groups">
@@ -406,16 +406,16 @@ docker compose restart php-fpm</div>
 
 				<h3 class="substep-h3"><span class="substep">B</span>Sign in</h3>
 				<ol>
-					<li>Open <span class="kbd">Settings</span> → <strong>Sync</strong>.</li>
+					<li>Open <span class="kbd">Settings</span> → <strong>Account</strong> (called <strong>Sync</strong> in Zotero 9 and earlier).</li>
 					<li>Click <strong>Sign In</strong> / <strong>Link Account</strong>. Zotero opens a login page in your browser.</li>
 					<li>Enter the <strong>username (or email) and password</strong> you registered with, and confirm. The desktop app picks up your access automatically.</li>
-					<li>Back in <strong>Sync</strong>, your account shows as linked. Click the <strong>Sync</strong> button (green circular arrows) in the toolbar to sync.</li>
+					<li>Back in <strong>Account</strong>, your account shows as linked. Click the <strong>Sync</strong> button (green circular arrows) in the toolbar to sync.</li>
 				</ol>
 				<div class="shots">
 					<figure class="shot">
-						<span class="shot-frame"><img src="/manual/sync-signin.png" alt="Zotero Settings → Sync sign-in panel" onerror="this.closest('.shot').classList.add('missing')"></span>
+						<span class="shot-frame"><img src="/manual/sync-signin.png" alt="Zotero Settings → Account sign-in panel" onerror="this.closest('.shot').classList.add('missing')"></span>
 						<div class="shot-missing">📷 Screenshot slot — <code>/manual/sync-signin.png</code></div>
-						<figcaption><span class="cap-num">1</span>Zotero desktop app: the Sign In / Link Account button in Settings → Sync</figcaption>
+						<figcaption><span class="cap-num">1</span>Zotero desktop app: the Sign In / Link Account button in Settings → Account</figcaption>
 					</figure>
 					<figure class="shot">
 						<span class="shot-frame"><img src="/manual/sync-signin-web.png" alt="The browser login form that opens" onerror="this.closest('.shot').classList.add('missing')"></span>
@@ -423,7 +423,7 @@ docker compose restart php-fpm</div>
 						<figcaption><span class="cap-num">2</span>The login page that opens in your browser (enter username &amp; password)</figcaption>
 					</figure>
 				</div>
-				<div class="note"><strong>If the browser sign-in doesn't appear (or on older versions):</strong> create an API key on the <a href="/account.php">Account</a> page and paste it directly into Zotero's sync settings.</div>
+				<div class="note"><strong>Signed in in the browser but Zotero keeps waiting?</strong> Starting with Zotero 10, the sign-in key is encrypted in the operating system keystore (macOS Keychain, Windows Credential Manager, GNOME Keyring/KWallet on Linux). If a keystore unlock prompt appears, enter your password. On Linux without a keystore, install a secret service such as <code>gnome-keyring</code> and sign in again. If no browser page opens at all, ask your server admin to check that the server address (<code>ZOTERO_BASE_URL</code>) is reachable from this computer.</div>
 
 				<h3>Day-to-day</h3>
 				<ul>
@@ -431,7 +431,7 @@ docker compose restart php-fpm</div>
 					<li>Press the <strong>Sync</strong> button (or let auto-sync run) to push changes to the server.</li>
 					<li>On another computer, repeat this setup and sign in with the same account to get the same library.</li>
 				</ul>
-				<div class="note warn"><strong>Files don't sync.</strong> Attachments and PDFs are not uploaded. Keep the "File Syncing" options in Sync settings turned off — only library/metadata sync works here.</div>
+				<div class="note warn"><strong>Files don't sync.</strong> Attachments and PDFs are not uploaded. Keep the "File Syncing" options in Account settings turned off — only library/metadata sync works here.</div>
 			</section>
 
 			<section id="groups">
