@@ -58,12 +58,16 @@ else
 	garage key import --yes -n zotero-dataserver "$ZOTERO_S3_ACCESS_KEY" "$ZOTERO_S3_SECRET_KEY"
 fi
 
-# 3. Bucket + permissions
-if garage bucket info "$ZOTERO_S3_BUCKET" >/dev/null 2>&1; then
-	echo "Bucket '$ZOTERO_S3_BUCKET' already exists."
-else
-	echo "Creating bucket '$ZOTERO_S3_BUCKET'..."
-	garage bucket create "$ZOTERO_S3_BUCKET"
-fi
-garage bucket allow --read --write --owner "$ZOTERO_S3_BUCKET" --key "$ZOTERO_S3_ACCESS_KEY" >/dev/null
-echo "Done. Bucket '$ZOTERO_S3_BUCKET' is writable with key $ZOTERO_S3_ACCESS_KEY."
+# 3. Buckets + permissions: attachment files, and full-text content
+# (ZOTERO_S3_BUCKET_FULLTEXT defaults to <bucket>-fulltext, as in entrypoint.sh)
+ZOTERO_S3_BUCKET_FULLTEXT="${ZOTERO_S3_BUCKET_FULLTEXT:-${ZOTERO_S3_BUCKET}-fulltext}"
+for bucket in "$ZOTERO_S3_BUCKET" "$ZOTERO_S3_BUCKET_FULLTEXT"; do
+	if garage bucket info "$bucket" >/dev/null 2>&1; then
+		echo "Bucket '$bucket' already exists."
+	else
+		echo "Creating bucket '$bucket'..."
+		garage bucket create "$bucket"
+	fi
+	garage bucket allow --read --write --owner "$bucket" --key "$ZOTERO_S3_ACCESS_KEY" >/dev/null
+done
+echo "Done. Buckets '$ZOTERO_S3_BUCKET' and '$ZOTERO_S3_BUCKET_FULLTEXT' are writable with key $ZOTERO_S3_ACCESS_KEY."

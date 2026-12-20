@@ -553,13 +553,17 @@ Then start Garage, initialize it, and regenerate `config.inc.php`:
 ```bash
 cd docker
 docker compose --profile files up -d
-./storage-init.sh            # creates layout, access key and bucket (safe to re-run)
+./storage-init.sh            # creates layout, access key and buckets (safe to re-run)
 docker compose exec php-fpm rm include/config/config.inc.php
 docker compose restart php-fpm
 ```
 
 Always pass `--profile files` to `docker compose up` from now on, or Garage
 won't start.
+
+Two buckets are used: `ZOTERO_S3_BUCKET` for files, and
+`ZOTERO_S3_BUCKET_FULLTEXT` (default `<bucket>-fulltext`) for the PDF text
+that clients extract and sync, so full-text search works on every device.
 
 On an **existing** deployment, also create the two institutional-quota
 tables that file uploads query (new installs get them from
@@ -583,13 +587,17 @@ again, checks deduplication, and deletes its test items. It should end with
 
 ### Client settings
 
-In Zotero → Settings → Sync → **File Syncing**, check *Sync attachment files
-in My Library using Zotero* (and the same for group libraries).
+In Zotero's sync settings, under **File Syncing**, check *Sync attachment
+files in My Library using Zotero* (and the same for group libraries).
 
 ### Notes
 
 - **Quota**: 300 MB per user by default; group files count against the group
-  owner. Per-user quota (in MB) lives in `zotero_master.storageAccounts`.
+  owner. To raise it for a user, set a quota in MB **and** an expiration date
+  (a row with a past or NULL expiration is ignored):
+  ``INSERT INTO zotero_master.storageAccounts (userID, quota, expiration)
+  VALUES (<userID>, 20000, '2037-12-31') ON DUPLICATE KEY UPDATE quota=20000, expiration='2037-12-31';``
+  The new value applies within a minute (cached in memcached).
 - **Group libraries**: files sync only when the group's `fileEditing` is
   `members` or `admins`. New groups are created with `none`; until the admin
   UI exposes it, run
@@ -600,6 +608,38 @@ in My Library using Zotero* (and the same for group libraries).
 - **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the
   `Host` header unchanged (download URLs are signed for it) and set
   `ZOTERO_S3_PUBLIC_ENDPOINT` to the `https://` address.
+- **Deleted files** stay in the bucket until purged (`admin/storage_existing_files`
+  then `admin/storage_purge`, which only removes files unused for 6 months).
+
+### Capacity and load testing
+
+File bytes go straight between clients and Garage; the PHP server only
+authorizes and registers each upload (two small API calls per file, one per
+download). Measured on a single 4-core VM running everything (MySQL, Garage,
+nginx, php-fpm and the load generator), 20 users syncing at once:
+
+| Test | Upload | Download |
+|---|---|---|
+| 400 files x 3 MB, 20 parallel | ~35 files/s (~100 MB/s) | ~75 files/s (~220 MB/s) |
+| 1000 files x 1 MB, 50 parallel | ~48 files/s | ~120 files/s |
+
+Peak memory: php-fpm 170 MB (5 workers) to 630 MB (20 workers), Garage
+~60 MB, MySQL ~480 MB. In practice network bandwidth and disk size are the
+limits, not CPU: 20 people with 1,000 PDFs of 3 MB each is ~60 GB, which
+takes ~10 minutes over 1 Gbps on first sync.
+
+The API allows each user 10 requests/s (burst 100) and 5 concurrent
+requests, the same as zotero.org; clients wait and retry when they hit it.
+Rarely (~1 in 400 uploads under heavy parallel load) registering an upload
+hits a MySQL deadlock and returns 500; the client retries and succeeds.
+
+To measure your own server:
+
+```bash
+# users.txt: one "<userID or groups/ID> <apiKey>" per line
+python3 docker/load-test-file-sync.py http://192.168.1.10:8080/ --users users.txt \
+  --files 400 --size-mb 3 --concurrency 20
+```
 
 ---
 

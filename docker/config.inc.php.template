@@ -40,7 +40,7 @@ class Z_CONFIG {
 	public static $S3_ENDPOINT = '@@S3_ENDPOINT@@';
 	public static $S3_PUBLIC_ENDPOINT = '@@S3_PUBLIC_ENDPOINT@@';
 	public static $S3_BUCKET_CACHE = '';
-	public static $S3_BUCKET_FULLTEXT = '';
+	public static $S3_BUCKET_FULLTEXT = '@@S3_BUCKET_FULLTEXT@@';
 	public static $S3_BUCKET_ERRORS = '';
 	public static $SNS_ALERT_TOPIC = '';
 

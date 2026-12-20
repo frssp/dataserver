@@ -24,6 +24,8 @@ ZOTERO_DB_PASSWORD="${ZOTERO_DB_PASSWORD:-zotero_app_pw}"
 export ZOTERO_DB_PASSWORD
 # File/PDF sync storage (optional). Leave ZOTERO_S3_BUCKET empty for metadata-only.
 ZOTERO_S3_BUCKET="${ZOTERO_S3_BUCKET:-}"
+# Full-text content synced by clients (extracted PDF text). Defaults to <bucket>-fulltext.
+ZOTERO_S3_BUCKET_FULLTEXT="${ZOTERO_S3_BUCKET_FULLTEXT:-${ZOTERO_S3_BUCKET:+${ZOTERO_S3_BUCKET}-fulltext}}"
 ZOTERO_S3_ENDPOINT="${ZOTERO_S3_ENDPOINT:-http://garage:3900}"
 ZOTERO_S3_PUBLIC_ENDPOINT="${ZOTERO_S3_PUBLIC_ENDPOINT:-}"
 ZOTERO_S3_REGION="${ZOTERO_S3_REGION:-garage}"
@@ -37,6 +39,7 @@ if [ ! -f include/config/config.inc.php ]; then
         -e "s|@@SUPER_PASSWORD@@|$(esc "$ZOTERO_API_SUPER_PASSWORD")|g" \
         -e "s|@@AUTH_SALT@@|$(esc "$ZOTERO_AUTH_SALT")|g" \
         -e "s|@@S3_BUCKET@@|$(esc "$ZOTERO_S3_BUCKET")|g" \
+        -e "s|@@S3_BUCKET_FULLTEXT@@|$(esc "$ZOTERO_S3_BUCKET_FULLTEXT")|g" \
         -e "s|@@S3_ENDPOINT@@|$(esc "$ZOTERO_S3_ENDPOINT")|g" \
         -e "s|@@S3_PUBLIC_ENDPOINT@@|$(esc "$ZOTERO_S3_PUBLIC_ENDPOINT")|g" \
         -e "s|@@S3_REGION@@|$(esc "$ZOTERO_S3_REGION")|g" \

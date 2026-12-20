@@ -67,6 +67,7 @@ services:
       - ZOTERO_DB_PASSWORD=${ZOTERO_DB_PASSWORD:-zotero_app_pw}
       # ─── File/PDF sync (optional; see "File sync" in SELF_HOSTED_GUIDE.md) ───
       - ZOTERO_S3_BUCKET=${ZOTERO_S3_BUCKET:-}
+      - ZOTERO_S3_BUCKET_FULLTEXT=${ZOTERO_S3_BUCKET_FULLTEXT:-}
       - ZOTERO_S3_ENDPOINT=${ZOTERO_S3_ENDPOINT:-http://garage:3900}
       - ZOTERO_S3_PUBLIC_ENDPOINT=${ZOTERO_S3_PUBLIC_ENDPOINT:-}
       - ZOTERO_S3_REGION=${ZOTERO_S3_REGION:-garage}
