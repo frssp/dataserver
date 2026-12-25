@@ -215,6 +215,7 @@ export default function ItemDetail({ item, library }: Props) {
                   href={zoteroAppURL('select', library, item.key)}
                   title="Select this item in the Zotero desktop app (it must have synced to this computer)"
                 >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/><path d="M6.5 11l3-3M7 8h2.5v2.5"/></svg>
                   Show in Zotero
                 </a>
               </div>
@@ -259,6 +260,7 @@ export default function ItemDetail({ item, library }: Props) {
                     href={zoteroAppURL('open-pdf', library, item.key)}
                     title="Open in the Zotero desktop app's reader (it must have synced to this computer)"
                   >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/><path d="M6.5 11l3-3M7 8h2.5v2.5"/></svg>
                     Open in Zotero
                   </a>
                 )}
