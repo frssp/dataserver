@@ -395,7 +395,7 @@ Quit Zotero completely and reopen it.
 
 ### Step 3: Log in
 
-Go to **Settings → Sync** and click **Sign In**.
+Go to **Settings → Account** (Zotero 10+; the pane was called **Sync** in Zotero 9 and earlier) and click **Log In**.
 
 Zotero 7+ opens a browser to `http://YOUR_SERVER:8080/login?session=<token>`. Enter:
 
@@ -403,6 +403,8 @@ Zotero 7+ opens a browser to `http://YOUR_SERVER:8080/login?session=<token>`. En
 - **Password:** your password (e.g., `test123`)
 
 Once you see "Signed in", return to Zotero — it will pick up the new API key automatically (within ~5 seconds).
+
+> **Zotero 10+:** the client stores the API key encrypted in the OS keystore (macOS Keychain, Windows Credential Manager, GNOME Keyring/KWallet on Linux). If the browser says "Signed in" but Zotero keeps waiting, look for a keystore unlock prompt; on Linux without a secret service, install `gnome-keyring` (or equivalent) and sign in again. This is client-side only — nothing changes on the server.
 
 > The browser URL is built from `ZOTERO_BASE_URL` (set in `docker/.env`). It must be reachable from the client machine — `localhost` only works if the client runs on the same host as the server. See section 2.
 
