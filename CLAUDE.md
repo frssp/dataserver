@@ -262,7 +262,7 @@ STREAMING_URL: '',  // disable
 ### Phase 6: Production Hardening
 - HTTPS (internal CA or Let's Encrypt)
 - LDAP/SSO integration (replace Password auth plugin)
-- Backup strategy for MySQL
+- Backup strategy: `docker/backup.sh` + `docker/restore.sh` (MySQL + Garage), see SELF_HOSTED_GUIDE.md §10 ✅
 - Custom client build with hardcoded internal URLs
 
 ## Coding Conventions
