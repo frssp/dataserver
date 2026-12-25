@@ -165,3 +165,14 @@ export async function fetchItemByKey(
   const prefix = type === 'user' ? `/users/${id}` : `/groups/${id}`;
   return apiFetch<ZoteroItem>(`${prefix}/items/${itemKey}`);
 }
+
+// Browser-openable URL for an attachment's stored file. /file answers with a
+// 302 to a short-lived signed URL on the object store (another origin), so a
+// fetch() with the key header can't read the body without CORS on the store.
+// A plain link can, which means the key has to ride in the query string.
+// Anonymous viewers of a public group get no key and rely on its permissions.
+export function attachmentFileURL(type: 'user' | 'group', id: number, itemKey: string): string {
+  const prefix = type === 'user' ? `/users/${id}` : `/groups/${id}`;
+  const apiKey = getApiKey();
+  return `${prefix}/items/${itemKey}/file${apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
+}

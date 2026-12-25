@@ -214,6 +214,30 @@ function ItemTypeIconBase({ itemType }: { itemType: string }) {
           <line x1="4.5" y1="11.5" x2="8" y2="11.5" strokeWidth="0.8" strokeOpacity="0.5"/>
         </svg>
       );
+    case 'attachmentPDF':
+      return (
+        <svg {...props} fill="none" stroke="#c1302b" strokeWidth="1.2">
+          <path d="M4,1 L11,1 L13,3 L13,15 L3,15 L3,1 Z" fill="#fdecea"/>
+          <polyline points="11,1 11,3 13,3" fill="none"/>
+          <text x="8" y="11.5" textAnchor="middle" fontSize="4.6" fill="#c1302b" stroke="none" fontWeight="bold">PDF</text>
+        </svg>
+      );
+    case 'attachmentFile':
+      return (
+        <svg {...props} fill="none" stroke="#666" strokeWidth="1.2">
+          <path d="M4,1 L11,1 L13,3 L13,15 L3,15 L3,1 Z" fill="#f0f0f0"/>
+          <polyline points="11,1 11,3 13,3" fill="none"/>
+          <path d="M6,8 L6,11 A2,2 0 0 0 10,11 L10,6.5" strokeWidth="0.9"/>
+        </svg>
+      );
+    case 'attachmentLink':
+      return (
+        <svg {...props} fill="none" stroke="#0969da" strokeWidth="1.3">
+          <path d="M7,9 L9,7"/>
+          <path d="M6.5,6 L8,4.5 A2.1,2.1 0 0 1 11.5,8 L10,9.5"/>
+          <path d="M9.5,10 L8,11.5 A2.1,2.1 0 0 1 4.5,8 L6,6.5"/>
+        </svg>
+      );
     default: // document and other types
       return (
         <svg {...props} fill="none" stroke="#888" strokeWidth="1.2">

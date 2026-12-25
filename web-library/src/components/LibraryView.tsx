@@ -51,6 +51,9 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
   const [tags, setTags] = useState<ZoteroTag[]>([]);
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
   const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
+  // Child rows (attachments, notes) aren't in `items`, so the selected object
+  // is kept as well; it only counts while its key is still the selected one.
+  const [selectedChild, setSelectedChild] = useState<ZoteroItem | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState('title');
@@ -174,7 +177,14 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
   };
 
   const totalPages = Math.max(1, Math.ceil(totalResults / pageSize));
-  const selectedItem = items.find((i) => i.key === selectedItemKey) || null;
+  const selectedItem =
+    items.find((i) => i.key === selectedItemKey) ||
+    (selectedChild && selectedChild.key === selectedItemKey ? selectedChild : null);
+
+  const handleSelectItem = (item: ZoteroItem) => {
+    setSelectedItemKey(item.key);
+    setSelectedChild(item);
+  };
 
   return (
     <div className="library-view">
@@ -246,7 +256,8 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
             sortField={sortField}
             sortDirection={sortDirection}
             selectedItemKey={selectedItemKey}
-            onSelectItem={setSelectedItemKey}
+            library={library}
+            onSelectItem={handleSelectItem}
             onSort={handleSort}
             onPageChange={setPage}
             loading={loading}

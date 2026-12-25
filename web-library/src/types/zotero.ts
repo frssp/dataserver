@@ -25,6 +25,12 @@ export interface ZoteroItem {
     creatorSummary?: string;
     parsedDate?: string;
   };
+  // links.enclosure is present only when the attachment has a stored file.
+  // Its href points at /file/view, which needs an attachment proxy this server
+  // doesn't run, so use attachmentFileURL() to open the file instead.
+  links?: {
+    enclosure?: { type?: string; title?: string; length?: number; href?: string };
+  };
 }
 
 export interface ZoteroCollection {

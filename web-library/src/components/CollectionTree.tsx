@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import type { ZoteroCollection, LibraryContext, UserInfo } from '../types/zotero';
+import Chevron from './Chevron';
 
 // SVG Icons
 function LibraryIcon() {
@@ -162,7 +163,7 @@ function TreeItem({
             className="tree-toggle"
             onClick={(e) => { e.stopPropagation(); setExpanded(!expanded); }}
           >
-            {expanded ? '▾' : '▸'}
+            <Chevron open={expanded} />
           </span>
         ) : (
           <span className="tree-toggle" />
@@ -278,8 +279,7 @@ export default function CollectionTree({
             className="tree-item library-root group-header"
             onClick={() => setGroupsExpanded(!groupsExpanded)}
           >
-            <span className="tree-toggle">{groupsExpanded ? '▾' : '▸'}</span>
-            <span className="tree-icon" style={{ opacity: 0.6 }}>▾</span>
+            <span className="tree-toggle"><Chevron open={groupsExpanded} /></span>
             <span className="tree-name">Group Libraries</span>
           </div>
           {groupsExpanded &&

@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { RichText } from '../utils/richText';
-import { fetchChildren } from '../api/zotero';
+import { attachmentFileURL, fetchChildren } from '../api/zotero';
+import { hasStoredFile, formatFileSize } from '../utils/attachments';
 import type { ZoteroItem, LibraryContext } from '../types/zotero';
 
 interface Props {
@@ -207,6 +208,42 @@ export default function ItemDetail({ item, library }: Props) {
       <div className="detail-content">
         {activeTab === 'info' && (
           <div className="detail-info">
+            {item.data.itemType === 'attachment' && (
+              <div className="attachment-file">
+                {hasStoredFile(item) ? (
+                  <>
+                    <div className="attachment-file-name">
+                      {item.data.filename || item.links?.enclosure?.title}
+                    </div>
+                    <div className="attachment-file-meta">
+                      {item.data.contentType}
+                      {item.links?.enclosure?.length
+                        ? ` · ${formatFileSize(item.links.enclosure.length)}`
+                        : ''}
+                    </div>
+                    <a
+                      className="attachment-open"
+                      href={attachmentFileURL(library.type, library.id, item.key)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {item.data.contentType === 'application/pdf' ? 'Open PDF' : 'Open file'}
+                    </a>
+                  </>
+                ) : item.data.linkMode === 'linked_url' ? (
+                  <div className="attachment-file-meta">Link attachment (no stored file)</div>
+                ) : item.data.linkMode === 'linked_file' ? (
+                  <div className="attachment-file-meta">
+                    Linked file: stays on the computer that added it, not synced
+                  </div>
+                ) : (
+                  <div className="attachment-file-meta">
+                    No file on the server yet. Turn on file syncing in the Zotero
+                    client and sync.
+                  </div>
+                )}
+              </div>
+            )}
             {/* Creators */}
             {item.data.creators && item.data.creators.length > 0 && (
               <div className="detail-section">

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import type { ZoteroTag } from '../types/zotero';
+import Chevron from './Chevron';
 
 interface Props {
   tags: ZoteroTag[];
@@ -21,7 +22,7 @@ export default function TagFilter({ tags, selectedTags, onToggleTag }: Props) {
   return (
     <div className={`tag-filter ${collapsed ? 'collapsed' : ''}`}>
       <div className="tag-filter-header" onClick={() => setCollapsed(!collapsed)}>
-        <span>{collapsed ? '▸' : '▾'} Tags</span>
+        <span className="tag-filter-title"><Chevron open={!collapsed} /> Tags</span>
         {selectedTags.length > 0 && (
           <span className="tag-count">{selectedTags.length} selected</span>
         )}

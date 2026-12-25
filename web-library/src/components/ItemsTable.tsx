@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import ItemTypeIcon from './ItemTypeIcon';
 import { RichText } from '../utils/richText';
-import type { ZoteroItem } from '../types/zotero';
+import Chevron from './Chevron';
+import { attachmentFileURL, fetchChildren } from '../api/zotero';
+import { attachmentIconType, fileLabel, hasStoredFile, notePreview } from '../utils/attachments';
+import type { ZoteroItem, LibraryContext } from '../types/zotero';
 
 interface Column {
   field: string;
@@ -43,7 +46,8 @@ interface Props {
   sortField: string;
   sortDirection: 'asc' | 'desc';
   selectedItemKey: string | null;
-  onSelectItem: (key: string) => void;
+  library: LibraryContext;
+  onSelectItem: (item: ZoteroItem) => void;
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
   loading: boolean;
@@ -57,6 +61,7 @@ export default function ItemsTable({
   sortField,
   sortDirection,
   selectedItemKey,
+  library,
   onSelectItem,
   onSort,
   onPageChange,
@@ -68,6 +73,45 @@ export default function ItemsTable({
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  // Child rows (attachments + notes) are fetched on first expand and kept
+  // until the item list reloads, so collapsing and re-expanding is free.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [childrenByKey, setChildrenByKey] = useState<Record<string, ZoteroItem[] | 'loading' | 'error'>>({});
+  // A new item list (page, sort, filter, library) starts fully collapsed.
+  // Reset while rendering, React's pattern for state derived from a prop.
+  const [itemsSeen, setItemsSeen] = useState(items);
+  if (itemsSeen !== items) {
+    setItemsSeen(items);
+    setExpanded(new Set());
+    setChildrenByKey({});
+  }
+
+  const toggleExpanded = (item: ZoteroItem) => {
+    const key = item.key;
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+    if (childrenByKey[key]) return;
+    setChildrenByKey((prev) => ({ ...prev, [key]: 'loading' }));
+    fetchChildren(library.type, library.id, key)
+      .then((children) => {
+        // Attachments first, then notes, each by title: the client's order.
+        const rank = (c: ZoteroItem) => (c.data.itemType === 'attachment' ? 0 : 1);
+        const sorted = children
+          .filter((c) => c.data.itemType === 'attachment' || c.data.itemType === 'note')
+          .sort((a, b) => rank(a) - rank(b) || String(a.data.title || '').localeCompare(String(b.data.title || '')));
+        setChildrenByKey((prev) => ({ ...prev, [key]: sorted }));
+      })
+      .catch(() => setChildrenByKey((prev) => ({ ...prev, [key]: 'error' })));
+  };
+
+  const openFile = (item: ZoteroItem) => {
+    if (!hasStoredFile(item)) return;
+    window.open(attachmentFileURL(library.type, library.id, item.key), '_blank', 'noopener,noreferrer');
+  };
 
   useEffect(() => {
     localStorage.setItem('zotero_visible_columns', JSON.stringify(visibleFields));
@@ -167,24 +211,85 @@ export default function ItemsTable({
           ) : items.length === 0 ? (
             <tr><td colSpan={colSpan + 1} className="empty-cell">No items</td></tr>
           ) : (
-            items.map((item) => (
-              <tr
-                key={item.key}
-                className={selectedItemKey === item.key ? 'selected' : ''}
-                onClick={() => onSelectItem(item.key)}
-              >
-                <td className="item-title">
-                  <span className="item-title-content">
-                    <ItemTypeIcon itemType={item.data.itemType} />
-                    <RichText value={item.data.title || '(Untitled)'} />
-                  </span>
-                </td>
-                {visibleColumns.map((col) => (
-                  <td key={col.field}>{col.getValue(item)}</td>
-                ))}
-                <td style={{ width: '32px', padding: '0' }} />
-              </tr>
-            ))
+            items.flatMap((item) => {
+              const hasChildren = !!item.meta.numChildren;
+              const isOpen = expanded.has(item.key);
+              const children = childrenByKey[item.key];
+              const rows = [
+                <tr
+                  key={item.key}
+                  className={selectedItemKey === item.key ? 'selected' : ''}
+                  onClick={() => onSelectItem(item)}
+                >
+                  <td className="item-title">
+                    <span className="item-title-content">
+                      {hasChildren ? (
+                        <button
+                          className="twisty"
+                          aria-label={isOpen ? 'Collapse' : 'Expand'}
+                          aria-expanded={isOpen}
+                          onClick={(e) => { e.stopPropagation(); toggleExpanded(item); }}
+                        >
+                          <Chevron open={isOpen} />
+                        </button>
+                      ) : (
+                        <span className="twisty-spacer" />
+                      )}
+                      <ItemTypeIcon itemType={item.data.itemType} />
+                      <RichText value={item.data.title || '(Untitled)'} />
+                      {hasChildren && !isOpen && (
+                        <span className="child-count" title="Attachments and notes">{item.meta.numChildren}</span>
+                      )}
+                    </span>
+                  </td>
+                  {visibleColumns.map((col) => (
+                    <td key={col.field}>{col.getValue(item)}</td>
+                  ))}
+                  <td style={{ width: '32px', padding: '0' }} />
+                </tr>,
+              ];
+              if (isOpen) {
+                if (children === 'loading' || children === undefined || children === 'error') {
+                  rows.push(
+                    <tr key={`${item.key}-status`} className="child-row child-status">
+                      <td colSpan={colSpan + 1}>
+                        {children === 'error' ? 'Could not load attachments' : 'Loading…'}
+                      </td>
+                    </tr>,
+                  );
+                } else {
+                  for (const child of children) {
+                    const label = fileLabel(child);
+                    const canOpen = hasStoredFile(child);
+                    rows.push(
+                      <tr
+                        key={child.key}
+                        className={`child-row ${selectedItemKey === child.key ? 'selected' : ''}`}
+                        onClick={() => onSelectItem(child)}
+                        onDoubleClick={() => openFile(child)}
+                        title={canOpen ? 'Double-click to open' : undefined}
+                      >
+                        <td className="item-title" colSpan={colSpan}>
+                          <span className="item-title-content">
+                            <ItemTypeIcon itemType={attachmentIconType(child)} />
+                            <span className="child-title">
+                              {child.data.itemType === 'note'
+                                ? notePreview(child) || '(Empty note)'
+                                : child.data.title || child.data.filename || '(Untitled)'}
+                            </span>
+                            {label && (
+                              <span className={`file-badge ${canOpen ? '' : 'missing'}`}>{label}</span>
+                            )}
+                          </span>
+                        </td>
+                        <td style={{ width: '32px', padding: '0' }} />
+                      </tr>,
+                    );
+                  }
+                }
+              }
+              return rows;
+            })
           )}
         </tbody>
       </table>
