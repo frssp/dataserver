@@ -165,7 +165,8 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					<li><strong>라이브러리 전환</strong> — 내 개인 라이브러리와 내가 속한 그룹 라이브러리.</li>
 					<li><strong>필터·검색</strong> — 태그로 좁히거나 제목·저자·연도로 검색.</li>
 					<li><strong>정렬·열 선택</strong> — 열 머리글 클릭으로 정렬, 표시할 열 선택(브라우저에 저장됨).</li>
-					<li><strong>항목 상세</strong> — 선택한 항목의 정보(Info)·노트(Notes)·태그(Tags) 탭.</li>
+					<li><strong>항목 상세</strong> — 선택한 항목의 정보(Info)·노트(Notes)·주석(Annotations)·태그(Tags) 탭.</li>
+					<li><strong>첨부 파일</strong> — 항목 앞의 꺾쇠(›)를 누르면 그 아래에 첨부 파일과 노트가 펼쳐지고, PDF가 서버에 있는지(크기 표시) 바로 보입니다. 첨부 파일을 선택하고 <strong>Open PDF</strong>로 브라우저에서 엽니다(더블클릭도 됨).</li>
 					<li><strong>내보내기</strong> — 항목이나 컬렉션을 우클릭해 BibTeX·BibLaTeX·RIS·CSL JSON·CSV로 내보내기.</li>
 				</ul>
 				<h3>로그인 / 로그아웃</h3>
@@ -178,7 +179,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 
 			<section id="client">
 				<h2><span class="step">3</span> 데스크톱 앱 동기화</h2>
-				<p>Zotero 데스크톱 앱이 zotero.org 대신 이 서버와 동기화하도록 설정합니다. 한 번만 하면 됩니다. <strong>Zotero 7 이상</strong>에서 동작하며, 가급적 최신 버전을 권장합니다(브라우저 로그인은 최신 버전 기준 — 구버전은 아래 로그인 단계의 API 키 방식 사용).</p>
+				<p>Zotero 데스크톱 앱이 zotero.org 대신 이 서버와 동기화하도록 설정합니다. 한 번만 하면 됩니다. <strong>Zotero 7 이상</strong>에서 동작하며, 가급적 최신 버전을 권장합니다(Zotero 10.0.9에서 확인).</p>
 
 				<div class="note warn"><strong>동기화 전에 백업하세요.</strong> 서버를 바꾸거나 처음 동기화하기 전에, 기존 라이브러리를 내보내 백업해 두는 것을 권합니다. Zotero에서 <span class="kbd">파일 File</span> → <span class="kbd">라이브러리 내보내기 Export Library…</span> → 형식으로 <strong>Zotero RDF</strong>를 선택해 저장하세요. 문제가 생겨도 그 파일로 복원할 수 있습니다.</div>
 				<h3>이 서버 주소</h3>
@@ -188,7 +189,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<ol>
 					<li>Zotero에서 <span class="kbd">편집 Edit</span> → <span class="kbd">설정 Settings</span> 을 엽니다. (macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>)</li>
 					<li><strong>고급 Advanced</strong> 탭 → <strong>설정 편집기 Config Editor</strong> 로 들어가 경고에 동의합니다.</li>
-					<li>아래 두 항목을 설정합니다. (검색창에 이름을 붙여넣고, 더블클릭해서 값을 변경)</li>
+					<li>아래 두 항목을 설정합니다. 검색창에 이름을 붙여넣고, 항목이 있으면 더블클릭해서 값을 바꿉니다. 없으면(<code>api.url</code>은 처음엔 없습니다) <strong>String</strong>을 선택하고 <strong>+</strong> 버튼으로 추가한 뒤 값을 입력합니다.</li>
 				</ol>
 				<table class="pref-table">
 					<thead><tr><th>환경설정 이름 (Preference)</th><th>값 (Value)</th></tr></thead>
@@ -217,7 +218,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					<li><span class="kbd">설정 Settings</span> → <strong>계정 Account</strong> 를 엽니다. (Zotero 9 이하는 <strong>동기화 Sync</strong> 탭)</li>
 					<li><strong>로그인 Log In</strong> 을 클릭하면 브라우저에 로그인 페이지가 열립니다.</li>
 					<li>가입할 때 쓴 <strong>사용자명(또는 이메일)과 비밀번호</strong>를 입력하고 확인합니다. 데스크톱 앱이 접근 권한을 자동으로 받아옵니다.</li>
-					<li>다시 <strong>계정 Account</strong> 화면에 계정이 연결되어 표시됩니다. 도구 모음의 <strong>동기화 버튼</strong>(초록색 회전 화살표)을 눌러 동기화합니다.</li>
+					<li>다시 <strong>계정 Account</strong> 화면에 계정이 연결되어 표시됩니다. 도구 모음의 <strong>동기화 버튼</strong>(회전 화살표 아이콘)을 눌러 동기화합니다.</li>
 				</ol>
 				<div class="shots">
 					<figure class="shot">
@@ -357,7 +358,8 @@ docker compose restart php-fpm</div>
 					<li><strong>Switch libraries</strong> — your personal library and any group libraries you belong to.</li>
 					<li><strong>Filter &amp; search</strong> — narrow by tag, or search title / creator / year.</li>
 					<li><strong>Sort &amp; choose columns</strong> — click a column header to sort; pick which columns are visible (saved in your browser).</li>
-					<li><strong>Item details</strong> — Info, Notes, and Tags tabs for the selected item.</li>
+					<li><strong>Item details</strong> — Info, Notes, Annotations, and Tags tabs for the selected item.</li>
+					<li><strong>Attachments</strong> — click the chevron (›) before an item to list its attachments and notes underneath, with the file size when the PDF is on the server. Select an attachment and click <strong>Open PDF</strong> to open it in the browser (or double-click it).</li>
 					<li><strong>Export</strong> — right-click an item or collection to export to BibTeX, BibLaTeX, RIS, CSL JSON, or CSV.</li>
 				</ul>
 				<h3>Sign in / sign out</h3>
@@ -370,7 +372,7 @@ docker compose restart php-fpm</div>
 
 			<section id="client">
 				<h2><span class="step">3</span> Sync the desktop app</h2>
-				<p>Point the Zotero desktop app at this server so it syncs here instead of zotero.org. This is a one-time setup. Works on <strong>Zotero 7 or newer</strong>; the latest version is recommended (browser sign-in needs a recent version — older ones can use the API-key method in Step B).</p>
+				<p>Point the Zotero desktop app at this server so it syncs here instead of zotero.org. This is a one-time setup. Works on <strong>Zotero 7 or newer</strong>; the latest version is recommended (checked with Zotero 10.0.9).</p>
 
 				<div class="note warn"><strong>Back up before you sync.</strong> Before switching servers or syncing for the first time, export your existing library as a backup — in Zotero: <span class="kbd">File</span> → <span class="kbd">Export Library…</span> → choose <strong>Zotero RDF</strong>. If anything goes wrong, you can restore from that file.</div>
 				<h3>This server's address</h3>
@@ -380,7 +382,7 @@ docker compose restart php-fpm</div>
 				<ol>
 					<li>In Zotero, open <span class="kbd">Edit</span> → <span class="kbd">Settings</span> (on macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>).</li>
 					<li>Go to the <strong>Advanced</strong> tab → <strong>Config Editor</strong>, and accept the warning.</li>
-					<li>Set these two preferences (use the search box to find each, double-click to edit):</li>
+					<li>Set these two preferences. Paste each name into the search box. If it's listed, double-click it to edit. If not (<code>api.url</code> isn't there at first), choose <strong>String</strong>, click <strong>+</strong> to add it, and enter the value:</li>
 				</ol>
 				<table class="pref-table">
 					<thead><tr><th>Preference</th><th>Value</th></tr></thead>
@@ -409,7 +411,7 @@ docker compose restart php-fpm</div>
 					<li>Open <span class="kbd">Settings</span> → <strong>Account</strong> (called <strong>Sync</strong> in Zotero 9 and earlier).</li>
 					<li>Click <strong>Log In</strong>. Zotero opens a login page in your browser.</li>
 					<li>Enter the <strong>username (or email) and password</strong> you registered with, and confirm. The desktop app picks up your access automatically.</li>
-					<li>Back in <strong>Account</strong>, your account shows as linked. Click the <strong>Sync</strong> button (green circular arrows) in the toolbar to sync.</li>
+					<li>Back in <strong>Account</strong>, your account shows as linked. Click the <strong>Sync</strong> button (circular arrows icon) in the toolbar to sync.</li>
 				</ol>
 				<div class="shots">
 					<figure class="shot">
