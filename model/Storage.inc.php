@@ -114,6 +114,10 @@ class Zotero_Storage {
 			}
 		}
 		
+		// Presign against the client-facing endpoint (signature covers the Host header)
+		if (!empty(Z_CONFIG::$S3_ENDPOINT)) {
+			$s3Client = Z_Core::$AWS->createS3(['endpoint' => self::getPublicS3Endpoint()]);
+		}
 		$cmd = $s3Client->getCommand('GetObject', [
 			'Bucket' => Z_CONFIG::$S3_BUCKET,
 			'Key' => $key,
@@ -258,7 +262,22 @@ class Zotero_Storage {
 	
 	
 	public static function getUploadBaseURL() {
+		// Self-hosted S3-compatible storage: path-style URL on the client-facing endpoint
+		if (!empty(Z_CONFIG::$S3_ENDPOINT)) {
+			return rtrim(self::getPublicS3Endpoint(), '/') . '/' . Z_CONFIG::$S3_BUCKET . '/';
+		}
 		return "https://" . Z_CONFIG::$S3_BUCKET . ".s3.amazonaws.com/";
+	}
+	
+	
+	/**
+	 * Endpoint that Zotero clients use to reach S3-compatible storage directly
+	 * (upload POSTs and presigned download URLs). Falls back to S3_ENDPOINT.
+	 */
+	private static function getPublicS3Endpoint() {
+		return !empty(Z_CONFIG::$S3_PUBLIC_ENDPOINT)
+			? Z_CONFIG::$S3_PUBLIC_ENDPOINT
+			: Z_CONFIG::$S3_ENDPOINT;
 	}
 	
 	
@@ -769,14 +788,14 @@ class Zotero_Storage {
 		
 		$policy = [
 			'expiration' => gmdate(
-				'Y-m-d\TG:i:s\Z', strtotime('+' . self::$s3PresignedRequestTTL . ' seconds')
+				'Y-m-d\TH:i:s\Z', strtotime('+' . self::$s3PresignedRequestTTL . ' seconds')
 			),
 			'conditions' => [
 				['bucket' => Z_CONFIG::$S3_BUCKET],
 				['key' => $info->hash],
 				['acl' => 'private'],
 				['Content-MD5' => $contentMD5],
-				['content-length-range', $info->size, $info->size],
+				['content-length-range', (int) $info->size, (int) $info->size],
 				['success_action_status' => $successStatus],
 				['x-amz-credential' => $credentials],
 				['x-amz-algorithm' => $algorithm],

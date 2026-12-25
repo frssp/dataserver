@@ -22,6 +22,15 @@ ZOTERO_AUTH_SALT="${ZOTERO_AUTH_SALT:-zotero_self_hosted_salt}"
 # If you change it in .env, also change the MySQL user's password.
 ZOTERO_DB_PASSWORD="${ZOTERO_DB_PASSWORD:-zotero_app_pw}"
 export ZOTERO_DB_PASSWORD
+# File/PDF sync storage (optional). Leave ZOTERO_S3_BUCKET empty for metadata-only.
+ZOTERO_S3_BUCKET="${ZOTERO_S3_BUCKET:-}"
+# Full-text content synced by clients (extracted PDF text). Defaults to <bucket>-fulltext.
+ZOTERO_S3_BUCKET_FULLTEXT="${ZOTERO_S3_BUCKET_FULLTEXT:-${ZOTERO_S3_BUCKET:+${ZOTERO_S3_BUCKET}-fulltext}}"
+ZOTERO_S3_ENDPOINT="${ZOTERO_S3_ENDPOINT:-http://garage:3900}"
+ZOTERO_S3_PUBLIC_ENDPOINT="${ZOTERO_S3_PUBLIC_ENDPOINT:-}"
+ZOTERO_S3_REGION="${ZOTERO_S3_REGION:-garage}"
+ZOTERO_S3_ACCESS_KEY="${ZOTERO_S3_ACCESS_KEY:-dummy}"
+ZOTERO_S3_SECRET_KEY="${ZOTERO_S3_SECRET_KEY:-dummy}"
 
 if [ ! -f include/config/config.inc.php ]; then
     echo "Generating include/config/config.inc.php from docker template..."
@@ -29,6 +38,13 @@ if [ ! -f include/config/config.inc.php ]; then
         -e "s|@@SUPER_USERNAME@@|$(esc "$ZOTERO_API_SUPER_USERNAME")|g" \
         -e "s|@@SUPER_PASSWORD@@|$(esc "$ZOTERO_API_SUPER_PASSWORD")|g" \
         -e "s|@@AUTH_SALT@@|$(esc "$ZOTERO_AUTH_SALT")|g" \
+        -e "s|@@S3_BUCKET@@|$(esc "$ZOTERO_S3_BUCKET")|g" \
+        -e "s|@@S3_BUCKET_FULLTEXT@@|$(esc "$ZOTERO_S3_BUCKET_FULLTEXT")|g" \
+        -e "s|@@S3_ENDPOINT@@|$(esc "$ZOTERO_S3_ENDPOINT")|g" \
+        -e "s|@@S3_PUBLIC_ENDPOINT@@|$(esc "$ZOTERO_S3_PUBLIC_ENDPOINT")|g" \
+        -e "s|@@S3_REGION@@|$(esc "$ZOTERO_S3_REGION")|g" \
+        -e "s|@@S3_ACCESS_KEY@@|$(esc "$ZOTERO_S3_ACCESS_KEY")|g" \
+        -e "s|@@S3_SECRET_KEY@@|$(esc "$ZOTERO_S3_SECRET_KEY")|g" \
         docker/config.inc.php.template > include/config/config.inc.php
 else
     # admin.php can rewrite the super-password inside config.inc.php without
@@ -52,6 +68,14 @@ case "$ZOTERO_BASE_URL" in
 esac
 if [ "$ZOTERO_API_SUPER_PASSWORD" = "admin" ]; then
     echo "WARNING: Using default super-user password 'admin'. Set ZOTERO_API_SUPER_PASSWORD."
+fi
+if [ -n "$ZOTERO_S3_BUCKET" ]; then
+    case "$ZOTERO_S3_PUBLIC_ENDPOINT" in
+        ""|*localhost*|*127.0.0.1*)
+            echo "WARNING: File sync is enabled but ZOTERO_S3_PUBLIC_ENDPOINT is '$ZOTERO_S3_PUBLIC_ENDPOINT'."
+            echo "         Zotero clients upload/download files directly to this address, so it"
+            echo "         must be reachable from client machines (e.g. http://192.168.1.10:3900)." ;;
+    esac
 fi
 if [ "$ZOTERO_AUTH_SALT" = "zotero_self_hosted_salt" ]; then
     echo "WARNING: Using default AUTH_SALT. Set ZOTERO_AUTH_SALT to a random secret."

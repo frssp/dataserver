@@ -29,13 +29,18 @@ class Z_CONFIG {
 	public static $API_SUPER_USERNAME = '@@SUPER_USERNAME@@';
 	public static $API_SUPER_PASSWORD = '@@SUPER_PASSWORD@@';
 
-	// AWS — dummy credentials (SDK factory created but never called for metadata sync)
-	public static $AWS_REGION = 'us-east-1';
-	public static $AWS_ACCESS_KEY = 'dummy';
-	public static $AWS_SECRET_KEY = 'dummy';
-	public static $S3_BUCKET = '';
+	// File/PDF sync storage (S3-compatible, e.g. the Garage service).
+	// Empty S3_BUCKET = metadata-only sync (AWS SDK is not initialized).
+	// S3_ENDPOINT is used by the server; S3_PUBLIC_ENDPOINT is the address
+	// Zotero clients use to upload/download files directly.
+	public static $AWS_REGION = '@@S3_REGION@@';
+	public static $AWS_ACCESS_KEY = '@@S3_ACCESS_KEY@@';
+	public static $AWS_SECRET_KEY = '@@S3_SECRET_KEY@@';
+	public static $S3_BUCKET = '@@S3_BUCKET@@';
+	public static $S3_ENDPOINT = '@@S3_ENDPOINT@@';
+	public static $S3_PUBLIC_ENDPOINT = '@@S3_PUBLIC_ENDPOINT@@';
 	public static $S3_BUCKET_CACHE = '';
-	public static $S3_BUCKET_FULLTEXT = '';
+	public static $S3_BUCKET_FULLTEXT = '@@S3_BUCKET_FULLTEXT@@';
 	public static $S3_BUCKET_ERRORS = '';
 	public static $SNS_ALERT_TOPIC = '';
 

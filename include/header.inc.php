@@ -226,6 +226,11 @@ if (!empty(Z_CONFIG::$S3_BUCKET)) {
 		],
 		'retries' => 2
 	];
+	// Self-hosted S3-compatible storage (e.g., Garage) instead of AWS
+	if (!empty(Z_CONFIG::$S3_ENDPOINT)) {
+		$awsConfig['endpoint'] = Z_CONFIG::$S3_ENDPOINT;
+		$awsConfig['use_path_style_endpoint'] = true;
+	}
 	// IAM role authentication
 	if (empty(Z_CONFIG::$AWS_ACCESS_KEY)) {
 		// If APC cache is available, use that to cache temporary credentials
