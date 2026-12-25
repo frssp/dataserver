@@ -1092,7 +1092,7 @@ loadStats();
 loadUsers();
 loadGroups();
 </script>
-<div class="footer">Zotero Self-Hosted Server &nbsp;&middot;&nbsp; Need help? <a href="mailto:sungh20.kim@samsung.com">Contact the administrator</a></div>
+<div class="footer">Zotero Self-Hosted Server &nbsp;&middot;&nbsp; Need help? <a href="mailto:sungh20.kim@samsung.com">Contact the administrator</a> &nbsp;&middot;&nbsp; PDF가 10 GB라도 읽어야 보배다</div>
 <script src="/nav.js"></script>
 </body>
 </html>
