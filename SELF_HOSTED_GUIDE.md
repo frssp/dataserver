@@ -377,6 +377,26 @@ curl -u "admin:CHANGE_ME_SUPER_PASSWORD" \
 
 ## 7. Connect the Zotero Desktop Client
 
+### Easiest: the server's Zotero plugin
+
+The server serves a small Zotero plugin at `/zotero-plugin.php` (linked from
+the user guide, step 3-①) that sets `extensions.zotero.api.url` and
+`extensions.zotero.streaming.enabled` for the user. Users download the
+`.xpi`, then in Zotero choose **Tools → Plugins → ⚙ → Install Plugin From
+File…**. No restart is needed; they go straight to Log In (Step 3 below).
+
+- The server writes its own address into the plugin when it's downloaded,
+  from `ZOTERO_BASE_URL`, so set that correctly first (§2). The plugin source
+  in `client-plugin/` has only a placeholder.
+- The prefs stay set across Zotero updates. Removing the plugin clears them,
+  which points Zotero back at zotero.org.
+- Zotero requires plugins to declare an HTTPS update URL, so the plugin's
+  update URL is this server's address with `https://`. With an http-only
+  server, plugin auto-updates don't work (the plugin itself works). After
+  changing `client-plugin/`, bump `$version` in `htdocs/zotero-plugin.php`.
+
+To set it up by hand instead, follow Steps 1 and 2.
+
 ### Step 1: Set the API URL
 
 Open Zotero and go to **Settings → Advanced → Config Editor** (type "I accept the risk" if prompted).

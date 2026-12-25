@@ -219,6 +219,14 @@ Set hidden pref `extensions.zotero.api.url` to your server URL (e.g., `https://z
 
 Also disable streaming: set `extensions.zotero.streaming.enabled` to `false`.
 
+### Zotero Plugin (what users install)
+`htdocs/zotero-plugin.php` serves `client-plugin/` (manifest + bootstrap.js) as an `.xpi`,
+filling in `Z_CONFIG::$API_BASE_URI` (= `ZOTERO_BASE_URL`). On startup the plugin sets the two
+prefs above; uninstalling clears them. The zip is written in plain PHP (no zip extension).
+Zotero rejects plugins without an `update_url` and disables ones whose `update_url` isn't HTTPS,
+so the update URL is the server address with `https://`, and the update manifest carries an
+`update_hash`. Bump `$version` in `zotero-plugin.php` when `client-plugin/` changes.
+
 ### For Production: Patch config.mjs
 ```javascript
 // resource/config.mjs — change these:

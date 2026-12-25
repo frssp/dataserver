@@ -58,6 +58,9 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 .cta:hover, .content a.cta:hover { background: #a52924; color: #fff; }
 .cta.secondary, .content a.cta.secondary { background: #fff; color: #333; border: 1px solid #ddd; }
 .cta.secondary:hover, .content a.cta.secondary:hover { background: #f0f0f0; color: #111; }
+.manual-setup { margin: 14px 0; border: 1px solid #e1e4e8; border-radius: 10px; padding: 10px 16px; }
+.manual-setup > summary { cursor: pointer; font-weight: 500; color: #444; }
+.manual-setup[open] > summary { margin-bottom: 8px; }
 .video-links { display: inline-flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 8px 0 4px; }
 .video-links a.cta, .content .video-links a.cta { margin-top: 0; display: flex; align-items: center; gap: 10px; }
 .video-links .yt-icon { flex: 0 0 auto; width: 20px; height: 20px; display: block; }
@@ -187,6 +190,17 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<div class="url-box"><span class="server-url">…</span><button class="copy" onclick="copyServer(this)">복사</button></div>
 
 				<h3 class="substep-h3"><span class="substep">1</span>서버 주소 설정</h3>
+				<p>이 서버용 Zotero 플러그인을 설치하면 서버 주소가 자동으로 설정됩니다.</p>
+				<p><a href="/zotero-plugin.php" class="cta">Zotero 플러그인 내려받기 (.xpi)</a></p>
+				<ol>
+					<li>위 버튼으로 <code>zotero-selfhosted-server.xpi</code> 파일을 내려받습니다. (브라우저에서 열지 말고 저장만 하세요.)</li>
+					<li>Zotero에서 <span class="kbd">도구 Tools</span> → <span class="kbd">Plugins</span> 를 엽니다.</li>
+					<li>오른쪽 위 톱니바퀴(⚙) → <strong>Install Plugin From File…</strong> 을 누르고 내려받은 파일을 고릅니다. (파일을 Plugins 창에 끌어다 놓아도 됩니다.)</li>
+					<li>목록에 <strong>Self-hosted Zotero server</strong> 가 보이면 끝입니다. 재시작하지 않아도 바로 아래 <strong>로그인</strong> 단계로 넘어가면 됩니다.</li>
+				</ol>
+				<div class="note">플러그인이 서버 주소(<code>api.url</code>)와 실시간 동기화 끄기(<code>streaming.enabled</code>) 설정을 대신 해 줍니다. Zotero를 업데이트해도 설정은 유지되고, 플러그인을 제거하면 원래(zotero.org)대로 돌아갑니다.</div>
+				<details class="manual-setup">
+				<summary>플러그인 없이 직접 설정하기</summary>
 				<ol>
 					<li>Zotero에서 <span class="kbd">편집 Edit</span> → <span class="kbd">설정 Settings</span> 을 엽니다. (macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>)</li>
 					<li><strong>고급 Advanced</strong> 탭 → <strong>설정 편집기 Config Editor</strong> 로 들어가 경고에 동의합니다.</li>
@@ -218,6 +232,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					</figure>
 				</div>
 				<p>변경 후 Zotero를 재시작합니다.</p>
+				</details>
 
 				<h3 class="substep-h3"><span class="substep">2</span>로그인</h3>
 				<ol>
@@ -399,6 +414,17 @@ docker compose restart php-fpm</div>
 				<div class="url-box"><span class="server-url">…</span><button class="copy" onclick="copyServer(this)">Copy</button></div>
 
 				<h3 class="substep-h3"><span class="substep">A</span>Point Zotero at this server</h3>
+				<p>Install this server's Zotero plugin and the server address is set for you.</p>
+				<p><a href="/zotero-plugin.php" class="cta">Download the Zotero plugin (.xpi)</a></p>
+				<ol>
+					<li>Download <code>zotero-selfhosted-server.xpi</code> with the button above. (Just save it; don't open it in the browser.)</li>
+					<li>In Zotero, open <span class="kbd">Tools</span> → <span class="kbd">Plugins</span>.</li>
+					<li>Click the gear (⚙) at the top right → <strong>Install Plugin From File…</strong> and choose the downloaded file. (Or drag the file onto the Plugins window.)</li>
+					<li>When <strong>Self-hosted Zotero server</strong> shows in the list, you're done. No restart needed: go straight to <strong>Sign in</strong> below.</li>
+				</ol>
+				<div class="note">The plugin sets the server address (<code>api.url</code>) and turns off streaming (<code>streaming.enabled</code>) for you. They stay set when Zotero updates, and removing the plugin puts Zotero back to zotero.org.</div>
+				<details class="manual-setup">
+				<summary>Set it up by hand instead (without the plugin)</summary>
 				<ol>
 					<li>In Zotero, open <span class="kbd">Edit</span> → <span class="kbd">Settings</span> (on macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>).</li>
 					<li>Go to the <strong>Advanced</strong> tab → <strong>Config Editor</strong>, and accept the warning.</li>
@@ -430,6 +456,7 @@ docker compose restart php-fpm</div>
 					</figure>
 				</div>
 				<p>Restart Zotero after changing these.</p>
+				</details>
 
 				<h3 class="substep-h3"><span class="substep">B</span>Sign in</h3>
 				<ol>
