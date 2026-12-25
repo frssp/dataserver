@@ -1,0 +1,14 @@
+{
+	"manifest_version": 2,
+	"name": "Self-hosted Zotero server",
+	"version": "@@VERSION@@",
+	"description": "Syncs this Zotero with @@API_URL_TEXT@@ instead of zotero.org.",
+	"applications": {
+		"zotero": {
+			"id": "selfhosted-server@zotero-dataserver",
+			"update_url": @@UPDATE_URL@@,
+			"strict_min_version": "6.999",
+			"strict_max_version": "10.*"
+		}
+	}
+}
