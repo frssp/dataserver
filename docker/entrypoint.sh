@@ -57,6 +57,14 @@ else
         echo "         The config file wins while it exists, but regenerating it would"
         echo "         silently revert the password. Update docker/.env to match."
     fi
+    # Likewise, S3 settings in .env have no effect until the config is regenerated
+    config_bucket=$(php -r 'include "include/config/config.inc.php"; echo Z_CONFIG::$S3_BUCKET;' 2>/dev/null || true)
+    if [ "$config_bucket" != "$ZOTERO_S3_BUCKET" ]; then
+        echo "WARNING: \$S3_BUCKET in include/config/config.inc.php ('$config_bucket') differs from"
+        echo "         ZOTERO_S3_BUCKET in the environment ('$ZOTERO_S3_BUCKET'). The config file wins,"
+        echo "         so file sync settings in docker/.env are NOT active. Regenerate"
+        echo "         config.inc.php to apply them (see SELF_HOSTED_GUIDE.md section 11)."
+    fi
 fi
 
 # Warn about insecure defaults (whether or not the config file existed)

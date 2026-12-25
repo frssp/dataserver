@@ -157,6 +157,8 @@ if (isset($_GET['action'])) {
 			$libraryID = Zotero_DB::valueQuery("SELECT libraryID FROM zotero_master.users WHERE userID=?", [$userID]);
 			if ($libraryID) {
 				$shardID = Zotero_Shards::getByLibraryID($libraryID);
+				// itemFulltext has no ON DELETE CASCADE, so clear it first
+				Zotero_FullText::deleteByLibrary($libraryID);
 				Zotero_DB::query("DELETE FROM shardLibraries WHERE libraryID=?", [$libraryID], $shardID);
 				Zotero_DB::query("DELETE FROM zotero_master.libraries WHERE libraryID=?", [$libraryID]);
 			}

@@ -7,14 +7,31 @@
 #
 # Safe to re-run: every step is skipped if already done.
 # Reads ZOTERO_S3_BUCKET, ZOTERO_S3_ACCESS_KEY, ZOTERO_S3_SECRET_KEY and
-# GARAGE_CAPACITY from docker/.env (or the environment).
+# GARAGE_CAPACITY from the environment or docker/.env.
 set -eu
 
 cd "$(dirname "$0")"
-if [ -f .env ]; then
-	# shellcheck disable=SC1091
-	set -a; . ./.env; set +a
-fi
+
+# Print a setting from the environment, else from .env. The file is parsed the
+# way docker compose reads it, not sourced: other values in it (passwords) may
+# contain characters that are shell syntax.
+setting() {
+	eval "value=\${$1:-}"
+	if [ -z "$value" ] && [ -f .env ]; then
+		value=$(tr -d '\r' < .env \
+			| sed -n "s/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}$1[[:space:]]*=[[:space:]]*//p" \
+			| tail -n 1 \
+			| sed -e "s/^'\([^']*\)'.*/\1/;t" -e 's/^"\([^"]*\)".*/\1/;t' \
+				-e 's/^#.*//' -e 's/[[:space:]]\{1,\}#.*//' -e 's/[[:space:]]*$//')
+	fi
+	printf '%s' "$value"
+}
+
+ZOTERO_S3_BUCKET=$(setting ZOTERO_S3_BUCKET)
+ZOTERO_S3_BUCKET_FULLTEXT=$(setting ZOTERO_S3_BUCKET_FULLTEXT)
+ZOTERO_S3_ACCESS_KEY=$(setting ZOTERO_S3_ACCESS_KEY)
+ZOTERO_S3_SECRET_KEY=$(setting ZOTERO_S3_SECRET_KEY)
+GARAGE_CAPACITY=$(setting GARAGE_CAPACITY)
 
 : "${ZOTERO_S3_BUCKET:?Set ZOTERO_S3_BUCKET in docker/.env}"
 : "${ZOTERO_S3_ACCESS_KEY:?Set ZOTERO_S3_ACCESS_KEY in docker/.env}"

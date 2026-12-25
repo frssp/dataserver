@@ -550,15 +550,25 @@ GARAGE_RPC_SECRET=...
 GARAGE_CAPACITY=100G
 ```
 
-Then start Garage, initialize it, and regenerate `config.inc.php`:
+Then start Garage, initialize it, and regenerate `config.inc.php`.
+
+> **Before regenerating**, make sure `ZOTERO_API_SUPER_PASSWORD` in
+> `docker/.env` is the password you use now. If you changed it in the admin
+> page, it exists only in `config.inc.php`, and regenerating silently reverts
+> it to the `.env` value (default `admin`). The same goes for any other edit
+> you made to `config.inc.php` by hand.
 
 ```bash
 cd docker
 docker compose --profile files up -d
 ./storage-init.sh            # creates layout, access key and buckets (safe to re-run)
-docker compose exec php-fpm rm include/config/config.inc.php
-docker compose restart php-fpm
+docker compose exec php-fpm mv include/config/config.inc.php include/config/config.inc.php.bak
+docker compose restart php-fpm nginx
+# Only the S3 settings should differ:
+docker compose exec php-fpm diff include/config/config.inc.php.bak include/config/config.inc.php
 ```
+
+Delete `config.inc.php.bak` afterwards, since it contains passwords.
 
 Always pass `--profile files` to `docker compose up` from now on, or Garage
 won't start.
@@ -603,15 +613,19 @@ files in My Library using Zotero* (and the same for group libraries).
 - **Group libraries**: files sync only when the group's `fileEditing` is
   `members` or `admins`. Set `fileEditing="members"` when creating the group
   through the API (§6). For an existing group created with `none`, run
-  ``UPDATE zotero_master.`groups` SET fileEditing='members' WHERE groupID=<id>;``
-  and then `docker compose restart memcached`.
+  ``UPDATE zotero_master.`groups` SET fileEditing='members', version=version+1, dateModified=CURRENT_TIMESTAMP WHERE groupID=<id>;``
+  and then `docker compose restart memcached`. Clients only notice the change
+  if `version` increases.
 - **Backups**: back up the `garage_meta` and `garage_data` Docker volumes
   together with the MySQL dump.
 - **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the
   `Host` header unchanged (download URLs are signed for it) and set
   `ZOTERO_S3_PUBLIC_ENDPOINT` to the `https://` address.
-- **Deleted files** stay in the bucket until purged (`admin/storage_existing_files`
-  then `admin/storage_purge`, which only removes files unused for 6 months).
+- **Deleted files** stay in the bucket until purged. `storage_purge` lists files
+  that no item uses and that were not uploaded or reused in the last 180 days;
+  add `--delete` to remove them, or `--days=N` to change the age:
+  `docker compose exec php-fpm php admin/storage_purge`.
+  Back up first: a database backup older than the purge may refer to purged files.
 
 ### Capacity and load testing
 
