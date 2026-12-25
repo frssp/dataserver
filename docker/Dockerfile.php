@@ -4,6 +4,9 @@ ARG https_proxy
 # 사내 프록시 CA 등록 (외부 SSL inspection용) — 사내에서만 필요
 # COPY docker/samsungsemi-prx.com.pem /usr/local/share/ca-certificates/samsungsemi-prx.crt
 # RUN update-ca-certificates
+# Debian 11 (bullseye) is EOL (LTS ended 2026-08): deb.debian.org security
+# packages now 404. Use the archive mirror.
+RUN sed -i -e 's|deb.debian.org|archive.debian.org|g' /etc/apt/sources.list
 RUN apt-get update && apt-get install -y \
     libmemcached-dev \
     libxml2-dev \

@@ -73,6 +73,9 @@ services:
       - ZOTERO_S3_REGION=${ZOTERO_S3_REGION:-garage}
       - ZOTERO_S3_ACCESS_KEY=${ZOTERO_S3_ACCESS_KEY:-dummy}
       - ZOTERO_S3_SECRET_KEY=${ZOTERO_S3_SECRET_KEY:-dummy}
+      # The AWS SDK warns that PHP 7.4 is unsupported with trigger_error(),
+      # which prints into API responses and breaks the JSON clients parse.
+      - AWS_SUPPRESS_PHP_DEPRECATION_WARNING=true
     volumes:
       - ..:/var/www/dataserver
     depends_on:

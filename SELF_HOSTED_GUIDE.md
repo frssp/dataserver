@@ -599,8 +599,8 @@ files in My Library using Zotero* (and the same for group libraries).
   VALUES (<userID>, 20000, '2037-12-31') ON DUPLICATE KEY UPDATE quota=20000, expiration='2037-12-31';``
   The new value applies within a minute (cached in memcached).
 - **Group libraries**: files sync only when the group's `fileEditing` is
-  `members` or `admins`. New groups are created with `none`; until the admin
-  UI exposes it, run
+  `members` or `admins`. Set `fileEditing="members"` when creating the group
+  through the API (§6). For an existing group created with `none`, run
   ``UPDATE zotero_master.`groups` SET fileEditing='members' WHERE groupID=<id>;``
   and then `docker compose restart memcached`.
 - **Backups**: back up the `garage_meta` and `garage_data` Docker volumes
