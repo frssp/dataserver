@@ -5,3 +5,4 @@ docker/.env
 docker/*.pem
 model/tts/
 *.bak
+docker/backups/

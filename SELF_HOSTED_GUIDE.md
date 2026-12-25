@@ -495,33 +495,75 @@ Then set `extensions.zotero.api.url` to `https://zotero.internal.company.com/`.
 
 ---
 
-## 10. Backup and Restore
+## 10. Backup, Restore and Upgrade
 
 ### Backup
 
+`docker/backup.sh` saves all `zotero_*` databases and, when file sync is on,
+the Garage object store (attachment/PDF files). It runs while the server is
+up and doesn't block users.
+
 ```bash
 cd docker/
+./backup.sh                  # → backups/<UTC timestamp>/
+./backup.sh /mnt/nas/zotero  # or any other directory
+```
 
-# Dump all databases
-docker compose exec mysql mysqldump -uzotero -pzotero_app_pw \
-  --databases zotero_master zotero_shard1 zotero_ids zotero_www_dev \
-  > backup_$(date +%Y%m%d).sql
+Each backup directory holds `mysql.sql.gz`, plus `garage-meta.tar.gz` and
+`garage-data.tar` when Garage is running. Also keep a copy of `docker/.env`
+somewhere safe: it has the passwords and S3 keys and isn't in the backup.
+
+The database is dumped before the files, so every file the database refers
+to is in the same backup. Don't run `storage_purge --delete` while a backup
+runs.
+
+Nightly at 03:00, keeping 30 days (host crontab):
+
+```cron
+0 3 * * * cd /path/to/dataserver/docker && ./backup.sh >> backups/backup.log 2>&1 && find backups -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} +
 ```
 
 ### Restore
 
+`docker/restore.sh` **replaces all current data** with a backup: databases,
+stored files and the memcached cache.
+
 ```bash
-# Stop services, wipe data, restart MySQL
-docker compose down -v
-docker compose up -d mysql
-sleep 10
-
-# Restore from backup
-docker compose exec -T mysql mysql -uroot -pzotero_root_pw < backup_20260317.sql
-
-# Start everything
-docker compose up -d
+cd docker/
+./restore.sh backups/20261225-030000 --yes
 ```
+
+On a new server: clone the repository, copy `docker/.env`, start the stack
+(`docker compose --profile files up -d`, or without `--profile files` if file
+sync is off), then run `restore.sh`. You don't need `storage-init.sh`: the
+Garage layout, buckets and keys come back with the backup.
+
+Don't use `docker compose down -v` to "reset before restoring". It deletes
+the MySQL **and** Garage volumes.
+
+Check afterwards: `python3 test-file-sync.py <server URL> <userID> <apiKey>`
+passes, and a few old PDFs open in Zotero.
+
+### Upgrade
+
+```bash
+cd /path/to/dataserver
+./docker/backup.sh               # first
+git pull
+cd docker/
+docker compose --profile files up -d   # recreates changed containers
+```
+
+PHP code and the web library apply immediately (see CLAUDE.md, "When to
+Restart Docker Services"). Two kinds of change need manual steps on an
+existing deployment, because they only run on first boot:
+
+- **New config settings** (`config.inc.php.template`): regenerate
+  `include/config/config.inc.php` as described in CLAUDE.md, "Migrating an
+  Existing Deployment". New settings have safe defaults, so this can wait
+  until you want to change one.
+- **Schema changes** (`docker/init-db/*.sql`): apply the `ALTER`/`CREATE`
+  statements named in the release notes by hand.
 
 ---
 
@@ -619,8 +661,7 @@ files in My Library using Zotero* (and the same for group libraries).
   `php admin/manage group files <groupID> <members|admins|none>`.
   Public groups with open membership can't store files (Zotero rule).
   Clients pick the change up on their next sync.
-- **Backups**: back up the `garage_meta` and `garage_data` Docker volumes
-  together with the MySQL dump.
+- **Backups**: `docker/backup.sh` includes the Garage volumes (§10).
 - **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the
   `Host` header unchanged (download URLs are signed for it) and set
   `ZOTERO_S3_PUBLIC_ENDPOINT` to the `https://` address.
@@ -628,7 +669,11 @@ files in My Library using Zotero* (and the same for group libraries).
   that no item uses and that were not uploaded or reused in the last 180 days;
   add `--delete` to remove them, or `--days=N` to change the age:
   `docker compose exec php-fpm php admin/storage_purge`.
-  Back up first: a database backup older than the purge may refer to purged files.
+  A backup made with `backup.sh` contains the files too, so restoring it
+  also brings back files purged since. (A database-only dump older than the
+  purge would refer to missing files.) Monthly, after the nightly backup
+  (host crontab):
+  `0 4 1 * * cd /path/to/dataserver/docker && docker compose exec -T php-fpm php admin/storage_purge --delete >> backups/purge.log 2>&1`
 
 ### Capacity and load testing
 
