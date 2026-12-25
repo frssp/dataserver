@@ -31,6 +31,13 @@ ZOTERO_S3_PUBLIC_ENDPOINT="${ZOTERO_S3_PUBLIC_ENDPOINT:-}"
 ZOTERO_S3_REGION="${ZOTERO_S3_REGION:-garage}"
 ZOTERO_S3_ACCESS_KEY="${ZOTERO_S3_ACCESS_KEY:-dummy}"
 ZOTERO_S3_SECRET_KEY="${ZOTERO_S3_SECRET_KEY:-dummy}"
+# Default per-user file storage quota in MB (10 GB)
+ZOTERO_STORAGE_DEFAULT_QUOTA="${ZOTERO_STORAGE_DEFAULT_QUOTA:-10240}"
+case "$ZOTERO_STORAGE_DEFAULT_QUOTA" in
+    ''|*[!0-9]*)
+        echo "WARNING: ZOTERO_STORAGE_DEFAULT_QUOTA='$ZOTERO_STORAGE_DEFAULT_QUOTA' is not a number of MB; using 10240."
+        ZOTERO_STORAGE_DEFAULT_QUOTA=10240 ;;
+esac
 
 if [ ! -f include/config/config.inc.php ]; then
     echo "Generating include/config/config.inc.php from docker template..."
@@ -45,6 +52,7 @@ if [ ! -f include/config/config.inc.php ]; then
         -e "s|@@S3_REGION@@|$(esc "$ZOTERO_S3_REGION")|g" \
         -e "s|@@S3_ACCESS_KEY@@|$(esc "$ZOTERO_S3_ACCESS_KEY")|g" \
         -e "s|@@S3_SECRET_KEY@@|$(esc "$ZOTERO_S3_SECRET_KEY")|g" \
+        -e "s|@@STORAGE_DEFAULT_QUOTA@@|$ZOTERO_STORAGE_DEFAULT_QUOTA|g" \
         docker/config.inc.php.template > include/config/config.inc.php
 else
     # admin.php can rewrite the super-password inside config.inc.php without

@@ -72,6 +72,8 @@ if (isset($_GET['action'])) {
 			} catch (Exception $e) {}
 			$user['items'] = $itemCount;
 			$user['collections'] = $collCount;
+			$user['fileSync'] = fileSyncEnabled();
+			$user['storage'] = storageInfo($currentUserID);
 			jsonResponse($user);
 
 		case 'passwd':
@@ -108,7 +110,7 @@ if (isset($_GET['action'])) {
 		case 'group.list':
 			$rows = Zotero_DB::query(
 				"SELECT g.groupID, g.name, g.type, g.libraryEditing, g.libraryReading,
-				        g.description, g.dateAdded, gu.role,
+				        g.fileEditing, g.description, g.dateAdded, gu.role,
 				        (SELECT COUNT(*) FROM zotero_master.groupUsers gu2 WHERE gu2.groupID=g.groupID) AS members,
 				        (SELECT u2.username FROM zotero_master.groupUsers gu3
 				         JOIN zotero_master.users u2 ON gu3.userID=u2.userID
@@ -132,10 +134,9 @@ if (isset($_GET['action'])) {
 			$group = new Zotero_Group;
 			$group->ownerUserID = $currentUserID;
 			$group->name = $name;
-			$group->type = $type;
+			applyGroupTypeAndFileEditing($group, $type, $input['fileEditing'] ?? defaultGroupFileEditing($type));
 			$group->libraryEditing = $editing;
 			$group->libraryReading = $reading;
-			$group->fileEditing = 'none';
 			$group->description = $desc;
 			$group->url = '';
 			$group->hasImage = false;
@@ -254,7 +255,7 @@ if (isset($_GET['action'])) {
 			if ($role !== 'owner') jsonResponse(['error' => 'Only the group owner can edit settings.'], 403);
 
 			if (isset($input['name'])) $group->name = trim($input['name']);
-			if (isset($input['type'])) $group->type = $input['type'];
+			applyGroupTypeAndFileEditing($group, $input['type'] ?? null, $input['fileEditing'] ?? null);
 			if (isset($input['libraryEditing'])) $group->libraryEditing = $input['libraryEditing'];
 			if (isset($input['libraryReading'])) $group->libraryReading = $input['libraryReading'];
 			if (isset($input['description'])) $group->description = trim($input['description']);
@@ -294,7 +295,7 @@ if (isset($_GET['action'])) {
 		}
 	}
 	catch (Exception $e) {
-		jsonResponse(['error' => $e->getMessage()], 500);
+		jsonResponse(['error' => $e->getMessage()], $e->getCode() == 400 ? 400 : 500);
 	}
 }
 
@@ -444,6 +445,7 @@ window.ZOTERO_NAV = { active: 'account' };
 			<div class="label">Email</div><div class="value" id="p-email">&mdash;</div>
 			<div class="label">Library Items</div><div class="value" id="p-items">&mdash;</div>
 			<div class="label">Collections</div><div class="value" id="p-collections">&mdash;</div>
+			<div class="label" id="p-storage-label" style="display:none">File Storage</div><div class="value" id="p-storage" style="display:none"></div>
 			<div class="label">Member Since</div><div class="value" id="p-since">&mdash;</div>
 		</div>
 
@@ -514,6 +516,12 @@ window.ZOTERO_NAV = { active: 'account' };
 				<select id="grp-editing" style="max-width:200px"><option value="members">All Members</option><option value="admins">Admins Only</option></select>
 			</div>
 
+			<div class="form-row" id="grp-files-row">
+				<label>File Editing <span style="font-weight:normal;color:#999">(who can add PDFs and other files)</span></label>
+				<select id="grp-files" style="max-width:200px"><option value="members">All Members</option><option value="admins">Admins Only</option><option value="none">No group file storage</option></select>
+				<div id="grp-files-hint" style="font-size:12px;color:#888;margin-top:4px"></div>
+			</div>
+
 			<div class="form-row">
 				<label>Description <span style="font-weight:normal;color:#999">(optional)</span></label>
 				<textarea id="grp-desc" style="max-width:500px"></textarea>
@@ -572,7 +580,7 @@ window.ZOTERO_NAV = { active: 'account' };
 		<div class="form-row"><label>Group Name</label><input type="text" id="edit-grp-name"></div>
 		<div class="form-row">
 			<label>Group Type</label>
-			<select id="edit-grp-type">
+			<select id="edit-grp-type" onchange="syncFileEditing(this.value, 'edit-grp-files')">
 				<option value="PublicOpen">Public, Open Membership</option>
 				<option value="PublicClosed">Public, Closed Membership</option>
 				<option value="Private">Private</option>
@@ -591,6 +599,11 @@ window.ZOTERO_NAV = { active: 'account' };
 				<option value="members">All Members</option>
 				<option value="admins">Admins Only</option>
 			</select>
+		</div>
+		<div class="form-row" id="edit-grp-files-row">
+			<label>File Editing</label>
+			<select id="edit-grp-files" style="max-width:200px"><option value="members">All Members</option><option value="admins">Admins Only</option><option value="none">No group file storage</option></select>
+				<div id="edit-grp-files-hint" style="font-size:12px;color:#888;margin-top:4px"></div>
 		</div>
 		<div class="form-row"><label>Description</label><textarea id="edit-grp-desc" style="height:60px"></textarea></div>
 		<div class="modal-actions">
@@ -682,7 +695,28 @@ function showNewGroup() {
 	document.getElementById('group-new-view').style.display = '';
 	document.getElementById('grp-name').value = '';
 	document.getElementById('grp-desc').value = '';
+	document.getElementById('grp-files').value = 'members';
+	syncFileEditing(selectedGroupType, 'grp-files');
 	document.getElementById('grp-name').focus();
+}
+
+// Group file storage (needs server file sync; PublicOpen groups can't have it)
+let fileSyncOn = false;
+function syncFileEditing(type, selId) {
+	const row = document.getElementById(selId + '-row');
+	if (row) row.style.display = fileSyncOn ? '' : 'none';
+	const open = type === 'PublicOpen';
+	const sel = document.getElementById(selId);
+	if (open) sel.value = 'none';
+	sel.disabled = open;
+	document.getElementById(selId + '-hint').textContent = open
+		? 'Public groups with open membership cannot store files.' : '';
+}
+
+function fmtMB(mb) {
+	mb = Number(mb) || 0;
+	if (mb >= 1024) return (mb / 1024).toFixed(mb >= 10240 ? 0 : 1) + ' GB';
+	return (mb > 0 && mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
 }
 
 function selectType(el, type) {
@@ -690,6 +724,7 @@ function selectType(el, type) {
 	document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
 	el.classList.add('selected');
 	el.querySelector('input[type=radio]').checked = true;
+	syncFileEditing(type, 'grp-files');
 }
 
 // ── Profile ───────────────────────────────────────────────────────
@@ -700,6 +735,18 @@ async function loadProfile() {
 	document.getElementById('p-items').textContent = p.items;
 	document.getElementById('p-collections').textContent = p.collections;
 	document.getElementById('p-since').textContent = p.dateAdded || 'N/A';
+	fileSyncOn = !!p.fileSync;
+	if (fileSyncOn && p.storage) {
+		const st = p.storage;
+		const pct = st.quotaMB ? Math.min(100, st.usageMB / st.quotaMB * 100) : 0;
+		const color = pct >= 90 ? '#c62828' : pct >= 70 ? '#ef6c00' : '#2e7d32';
+		const el = document.getElementById('p-storage');
+		el.innerHTML = `${fmtMB(st.usageMB)} of ${fmtMB(st.quotaMB)} used
+			<div style="height:6px;background:#eee;border-radius:3px;margin-top:4px;max-width:240px"><div style="height:6px;width:${pct}%;background:${color};border-radius:3px"></div></div>
+			<div style="font-size:12px;color:#888;margin-top:3px">Files in groups you own count toward your quota.</div>`;
+		el.style.display = '';
+		document.getElementById('p-storage-label').style.display = '';
+	}
 }
 
 async function changePassword() {
@@ -767,6 +814,7 @@ async function createGroup() {
 			type: selectedGroupType,
 			libraryEditing: document.getElementById('grp-editing').value,
 			libraryReading: reading,
+			...(fileSyncOn ? {fileEditing: document.getElementById('grp-files').value} : {}),
 			description: document.getElementById('grp-desc').value
 		}});
 		toast('Group created');
@@ -851,6 +899,8 @@ function editGroup(groupID) {
 	document.getElementById('edit-grp-type').value = g.type;
 	document.getElementById('edit-grp-reading').value = g.libraryReading;
 	document.getElementById('edit-grp-editing').value = g.libraryEditing;
+	document.getElementById('edit-grp-files').value = g.fileEditing;
+	syncFileEditing(g.type, 'edit-grp-files');
 	document.getElementById('edit-grp-desc').value = g.description || '';
 	showModal('modal-edit-group');
 }
@@ -866,6 +916,7 @@ async function saveGroupSettings() {
 			type: document.getElementById('edit-grp-type').value,
 			libraryReading: document.getElementById('edit-grp-reading').value,
 			libraryEditing: document.getElementById('edit-grp-editing').value,
+			...(fileSyncOn ? {fileEditing: document.getElementById('edit-grp-files').value} : {}),
 			description: document.getElementById('edit-grp-desc').value
 		}});
 		toast('Group settings updated');

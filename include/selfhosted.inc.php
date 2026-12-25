@@ -112,4 +112,7 @@ function requireAjaxPost() {
 		jsonResponse(['error' => 'Missing X-Requested-With header.'], 403);
 	}
 }
+// ── File sync helpers (attachment storage quota and group file editing) ──
+
+require_once("selfhosted-storage.inc.php");
 ?>

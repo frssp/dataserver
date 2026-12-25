@@ -39,6 +39,9 @@ class Z_CONFIG {
 	public static $S3_BUCKET = '@@S3_BUCKET@@';
 	public static $S3_ENDPOINT = '@@S3_ENDPOINT@@';
 	public static $S3_PUBLIC_ENDPOINT = '@@S3_PUBLIC_ENDPOINT@@';
+	// Default per-user file storage quota in MB (group files count against the
+	// group owner). Per-user overrides are set in admin.php.
+	public static $STORAGE_DEFAULT_QUOTA = @@STORAGE_DEFAULT_QUOTA@@;
 	public static $S3_BUCKET_CACHE = '';
 	public static $S3_BUCKET_FULLTEXT = '@@S3_BUCKET_FULLTEXT@@';
 	public static $S3_BUCKET_ERRORS = '';

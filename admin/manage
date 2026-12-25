@@ -11,6 +11,7 @@
  *   user passwd <username> <new_password>
  *   user delete <username>
  *   user info <username>
+ *   user quota <username> [MB|default]
  *
  *   group list
  *   group create <owner_username> <name> [type] [editing] [reading]
@@ -19,6 +20,7 @@
  *   group adduser <groupID> <username> [role]
  *   group removeuser <groupID> <username>
  *   group members <groupID>
+ *   group files <groupID> <none|admins|members>
  *
  *   key list <username>
  *   key create <username> [name]
@@ -30,6 +32,7 @@
 
 set_include_path("../include");
 require("header.inc.php");
+require_once("selfhosted-storage.inc.php");
 
 // DB helpers — direct queries for operations not covered by model classes
 function wwwDB() {
@@ -256,6 +259,9 @@ function cmd_user_info($username) {
 	echo "  Email:        " . ($user['email'] ?? 'N/A') . "\n";
 	echo "  Created:      " . ($user['dateAdded'] ?? 'N/A') . "\n";
 	echo "  Modified:     " . ($user['dateModified'] ?? 'N/A') . "\n";
+	$st = storageInfo($userID);
+	echo "  File storage: {$st['usageMB']} MB of {$st['quotaMB']} MB"
+		. ($st['customQuota'] ? '' : ' (default)') . "\n";
 
 	// API keys
 	$keys = Zotero_DB::query(
@@ -307,7 +313,7 @@ function cmd_group_list() {
 	printTable(['ID', 'Name', 'Type', 'Owner', 'Members', 'Editing', 'Reading'], $data);
 }
 
-function cmd_group_create($ownerUsername, $name, $type = 'Private', $editing = 'members', $reading = 'members') {
+function cmd_group_create($ownerUsername, $name, $type = 'Private', $editing = 'members', $reading = 'members', $fileEditing = null) {
 	$validTypes = ['Private', 'PublicOpen', 'PublicClosed'];
 	if (!in_array($type, $validTypes)) {
 		echo "Error: Invalid type '$type'. Must be one of: " . implode(', ', $validTypes) . "\n";
@@ -319,10 +325,9 @@ function cmd_group_create($ownerUsername, $name, $type = 'Private', $editing = '
 	$group = new Zotero_Group;
 	$group->ownerUserID = $ownerID;
 	$group->name = $name;
-	$group->type = $type;
+	applyGroupTypeAndFileEditing($group, $type, $fileEditing ?? defaultGroupFileEditing($type));
 	$group->libraryEditing = $editing;
 	$group->libraryReading = $reading;
-	$group->fileEditing = 'none';
 	$group->description = '';
 	$group->url = '';
 	$group->hasImage = false;
@@ -335,6 +340,47 @@ function cmd_group_create($ownerUsername, $name, $type = 'Private', $editing = '
 	echo "  Type:        $type\n";
 	echo "  Owner:       $ownerUsername\n";
 	echo "  Library ID:  {$group->libraryID}\n";
+}
+
+function cmd_user_quota($username, $quota = null) {
+	$userID = getUserIDByUsername($username);
+	if ($quota !== null) {
+		$mb = ($quota === 'default') ? 0 : $quota;
+		if (!ctype_digit((string) $mb)) {
+			echo "Error: quota must be a number of MB or 'default'.\n";
+			exit(1);
+		}
+		try {
+			Zotero_Storage::setUserValues($userID, (int) $mb, 0);
+		}
+		catch (Exception $e) {
+			if ($e->getCode() == Z_ERROR_GROUP_QUOTA_SET_BELOW_USAGE) {
+				echo "Error: quota is below the current usage.\n";
+				exit(1);
+			}
+			throw $e;
+		}
+	}
+	$st = storageInfo($userID);
+	echo "File storage for $username: {$st['usageMB']} MB of {$st['quotaMB']} MB"
+		. ($st['customQuota'] ? '' : " (default {$st['defaultQuotaMB']} MB)") . "\n";
+}
+
+function cmd_group_files($groupID, $fileEditing) {
+	$group = Zotero_Groups::get($groupID);
+	if (!$group) {
+		echo "Error: Group $groupID not found.\n";
+		exit(1);
+	}
+	try {
+		applyGroupTypeAndFileEditing($group, null, $fileEditing);
+		$group->save();
+	}
+	catch (Exception $e) {
+		echo "Error: " . $e->getMessage() . "\n";
+		exit(1);
+	}
+	echo "Group $groupID file editing: {$group->fileEditing}\n";
 }
 
 function cmd_group_delete($groupID) {
@@ -565,20 +611,23 @@ User Management:
   user passwd <username> <new_password>          Change user password
   user delete <username>                        Delete a user
   user info <username>                          Show user details
+  user quota <username> [MB|default]            Show or set file storage quota
 
 Group Management:
   group list                                    List all groups
-  group create <owner> <name> [type] [editing] [reading]
+  group create <owner> <name> [type] [editing] [reading] [files]
                                                 Create a group
       type:    Private (default), PublicOpen, PublicClosed
       editing: members (default), admins
       reading: members (default), all
+      files:   members (default when file sync is on), admins, none
   group delete <groupID>                        Delete a group
   group info <groupID>                          Show group details
   group adduser <groupID> <username> [role]     Add user to group
       role: member (default), admin
   group removeuser <groupID> <username>         Remove user from group
   group members <groupID>                       List group members
+  group files <groupID> <none|admins|members>   Set who can sync files
 
 API Key Management:
   key list <username>                           List user's API keys
@@ -631,6 +680,10 @@ try {
 					if ($argc < 4) { echo "Usage: manage user info <username>\n"; exit(1); }
 					cmd_user_info($argv[3]);
 					break;
+				case 'quota':
+					if ($argc < 4) { echo "Usage: manage user quota <username> [MB|default]\n"; exit(1); }
+					cmd_user_quota($argv[3], $argv[4] ?? null);
+					break;
 				default:
 					echo "Unknown user command: $sub\n"; usage();
 			}
@@ -644,7 +697,7 @@ try {
 					break;
 				case 'create':
 					if ($argc < 5) { echo "Usage: manage group create <owner_username> <name> [type] [editing] [reading]\n"; exit(1); }
-					cmd_group_create($argv[3], $argv[4], $argv[5] ?? 'Private', $argv[6] ?? 'members', $argv[7] ?? 'members');
+					cmd_group_create($argv[3], $argv[4], $argv[5] ?? 'Private', $argv[6] ?? 'members', $argv[7] ?? 'members', $argv[8] ?? null);
 					break;
 				case 'delete':
 					if ($argc < 4) { echo "Usage: manage group delete <groupID>\n"; exit(1); }
@@ -665,6 +718,10 @@ try {
 				case 'members':
 					if ($argc < 4) { echo "Usage: manage group members <groupID>\n"; exit(1); }
 					cmd_group_members((int)$argv[3]);
+					break;
+				case 'files':
+					if ($argc < 5) { echo "Usage: manage group files <groupID> <none|admins|members>\n"; exit(1); }
+					cmd_group_files((int)$argv[3], $argv[4]);
 					break;
 				default:
 					echo "Unknown group command: $sub\n"; usage();

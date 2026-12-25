@@ -71,10 +71,14 @@ if (isset($_GET['action'])) {
 			$items = Zotero_DB::valueQuery("SELECT COUNT(*) FROM items", false, 1);
 			$collections = Zotero_DB::valueQuery("SELECT COUNT(*) FROM collections", false, 1);
 			$schema = Zotero_DB::valueQuery("SELECT value FROM zotero_master.settings WHERE name='schemaVersion'");
+			$storageBytes = Zotero_DB::valueQuery("SELECT IFNULL(SUM(storageUsage), 0) FROM shardLibraries", false, 1);
 			jsonResponse([
 				'users' => (int)$users, 'groups' => (int)$groups, 'keys' => (int)$keys,
 				'libraries' => (int)$libraries, 'items' => (int)$items,
-				'collections' => (int)$collections, 'schema' => (int)$schema
+				'collections' => (int)$collections, 'schema' => (int)$schema,
+				'fileSync' => fileSyncEnabled(),
+				'storageMB' => round($storageBytes / 1048576, 1),
+				'defaultQuotaMB' => Zotero_Storage::getDefaultQuota()
 			]);
 
 		// ── Users ─────────────────────────────────────────────────
@@ -85,7 +89,35 @@ if (isset($_GET['action'])) {
 				 LEFT JOIN $wwwDB.users w ON u.userID = w.userID
 				 ORDER BY u.userID"
 			);
-			jsonResponse($rows ?: []);
+			$rows = $rows ?: [];
+			foreach ($rows as &$row) {
+				$row += storageInfo((int) $row['userID']);
+			}
+			unset($row);
+			jsonResponse($rows);
+
+		case 'user.quota':
+			// Per-user file storage quota in MB; empty/0 = back to the default
+			$input = json_decode(file_get_contents('php://input'), true);
+			$userID = (int)($input['userID'] ?? 0);
+			if (!$userID || !Zotero_DB::valueQuery("SELECT COUNT(*) FROM zotero_master.users WHERE userID=?", $userID)) {
+				jsonResponse(['error' => 'User not found.'], 404);
+			}
+			$quota = $input['quota'] ?? null;
+			if ($quota !== null && $quota !== '' && (!is_numeric($quota) || $quota < 0)) {
+				jsonResponse(['error' => 'Quota must be a number of MB.'], 400);
+			}
+			$quota = (int) $quota;
+			try {
+				Zotero_Storage::setUserValues($userID, $quota, 0);
+			}
+			catch (Exception $e) {
+				if ($e->getCode() == Z_ERROR_GROUP_QUOTA_SET_BELOW_USAGE) {
+					jsonResponse(['error' => 'Quota is below the current usage.'], 400);
+				}
+				throw $e;
+			}
+			jsonResponse(storageInfo($userID));
 
 		case 'user.add':
 			$input = json_decode(file_get_contents('php://input'), true);
@@ -179,6 +211,7 @@ if (isset($_GET['action'])) {
 			);
 			$user['keys'] = $keys ?: [];
 			$user['groups'] = $groups ?: [];
+			$user['storage'] = storageInfo($userID);
 			jsonResponse($user);
 
 		// ── Groups ────────────────────────────────────────────────
@@ -209,10 +242,9 @@ if (isset($_GET['action'])) {
 			$group = new Zotero_Group;
 			$group->ownerUserID = (int)$ownerID;
 			$group->name = $name;
-			$group->type = $type;
+			applyGroupTypeAndFileEditing($group, $type, $input['fileEditing'] ?? defaultGroupFileEditing($type));
 			$group->libraryEditing = $editing;
 			$group->libraryReading = $reading;
-			$group->fileEditing = 'none';
 			$group->description = $input['description'] ?? '';
 			$group->url = '';
 			$group->hasImage = false;
@@ -269,7 +301,7 @@ if (isset($_GET['action'])) {
 			$group = Zotero_Groups::get($groupID);
 			if (!$group) jsonResponse(['error' => 'Group not found.'], 404);
 			if (isset($input['name'])) $group->name = trim($input['name']);
-			if (isset($input['type'])) $group->type = $input['type'];
+			applyGroupTypeAndFileEditing($group, $input['type'] ?? null, $input['fileEditing'] ?? null);
 			if (isset($input['libraryEditing'])) $group->libraryEditing = $input['libraryEditing'];
 			if (isset($input['libraryReading'])) $group->libraryReading = $input['libraryReading'];
 			if (isset($input['description'])) $group->description = trim($input['description']);
@@ -332,7 +364,7 @@ if (isset($_GET['action'])) {
 		}
 	}
 	catch (Exception $e) {
-		jsonResponse(['error' => $e->getMessage()], 500);
+		jsonResponse(['error' => $e->getMessage()], $e->getCode() == 400 ? 400 : 500);
 	}
 }
 
@@ -469,6 +501,7 @@ tr:hover td { background: #f9fafb; }
 .modal h3 { margin-bottom: 16px; font-size: 16px; }
 .form-group { margin-bottom: 14px; }
 .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; color: var(--text-muted); }
+.form-group .hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; font-family: inherit; }
 .form-group textarea { height: 60px; resize: vertical; }
 .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(187,41,41,.1); }
@@ -533,7 +566,7 @@ window.ZOTERO_NAV = {
 			<button class="btn btn-primary" onclick="showAddUser()">+ Add User</button>
 		</div>
 		<table>
-			<thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Library</th><th>Actions</th></tr></thead>
+			<thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Library</th><th>File Storage</th><th>Actions</th></tr></thead>
 			<tbody id="user-table"></tbody>
 		</table>
 	</div>
@@ -545,7 +578,7 @@ window.ZOTERO_NAV = {
 			<button class="btn btn-primary" onclick="showAddGroup()">+ Create Group</button>
 		</div>
 		<table>
-			<thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Owner</th><th>Members</th><th>Editing</th><th>Actions</th></tr></thead>
+			<thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Owner</th><th>Members</th><th>Editing</th><th>Files</th><th>Actions</th></tr></thead>
 			<tbody id="group-table"></tbody>
 		</table>
 	</div>
@@ -612,7 +645,7 @@ window.ZOTERO_NAV = {
 		<div class="form-group"><label>Owner (username)</label><input id="group-owner"></div>
 		<div class="form-group">
 			<label>Type</label>
-			<select id="group-type">
+			<select id="group-type" onchange="syncFileEditing('group-type', 'group-files')">
 				<option value="Private">Private</option>
 				<option value="PublicClosed">Public (Closed)</option>
 				<option value="PublicOpen">Public (Open)</option>
@@ -625,6 +658,11 @@ window.ZOTERO_NAV = {
 		<div class="form-group">
 			<label>Library Reading</label>
 			<select id="group-reading"><option value="members">Members Only</option><option value="all">Anyone</option></select>
+		</div>
+		<div class="form-group">
+			<label>File Editing</label>
+			<select id="group-files"><option value="members">All Members</option><option value="admins">Admins Only</option><option value="none">No group file storage</option></select>
+			<div class="hint" id="group-files-hint"></div>
 		</div>
 		<div class="form-group"><label>Description</label><textarea id="group-desc"></textarea></div>
 		<div class="form-actions">
@@ -641,7 +679,7 @@ window.ZOTERO_NAV = {
 		<div class="form-group"><label>Group Name</label><input id="edit-grp-name"></div>
 		<div class="form-group">
 			<label>Type</label>
-			<select id="edit-grp-type">
+			<select id="edit-grp-type" onchange="syncFileEditing('edit-grp-type', 'edit-grp-files')">
 				<option value="PublicOpen">Public, Open Membership</option>
 				<option value="PublicClosed">Public, Closed Membership</option>
 				<option value="Private">Private</option>
@@ -654,6 +692,11 @@ window.ZOTERO_NAV = {
 		<div class="form-group">
 			<label>Library Editing</label>
 			<select id="edit-grp-editing"><option value="members">All Members</option><option value="admins">Admins Only</option></select>
+		</div>
+		<div class="form-group">
+			<label>File Editing</label>
+			<select id="edit-grp-files"><option value="members">All Members</option><option value="admins">Admins Only</option><option value="none">No group file storage</option></select>
+			<div class="hint" id="edit-grp-files-hint"></div>
 		</div>
 		<div class="form-group"><label>Description</label><textarea id="edit-grp-desc"></textarea></div>
 		<div class="form-actions">
@@ -683,6 +726,23 @@ window.ZOTERO_NAV = {
 		<h3>User Details</h3>
 		<div id="user-info-content"></div>
 		<div class="form-actions"><button class="btn" onclick="closeModal('modal-user-info')">Close</button></div>
+	</div>
+</div>
+
+<div class="modal-overlay" id="modal-quota">
+	<div class="modal">
+		<h3>File Storage Quota</h3>
+		<input type="hidden" id="quota-userid">
+		<p style="margin-bottom:10px">Quota for <strong id="quota-username"></strong>. Currently using <strong id="quota-usage"></strong> (files in groups they own count too).</p>
+		<div class="form-group">
+			<label>Quota (MB)</label>
+			<input id="quota-mb" type="number" min="0" step="1024">
+			<div class="hint">Leave empty to use the server default (<span id="quota-default"></span>). 10240 MB = 10 GB.</div>
+		</div>
+		<div class="form-actions">
+			<button class="btn" onclick="closeModal('modal-quota')">Cancel</button>
+			<button class="btn btn-primary" onclick="saveQuota()">Save</button>
+		</div>
 	</div>
 </div>
 
@@ -747,7 +807,9 @@ async function loadStats() {
 	const s = await api('status');
 	document.getElementById('stats').innerHTML = [
 		['Users', s.users], ['Groups', s.groups], ['Items', s.items],
-		['Collections', s.collections], ['API Keys', s.keys], ['Schema', 'v' + s.schema]
+		['Collections', s.collections], ['API Keys', s.keys], ['Schema', 'v' + s.schema],
+		...(s.fileSync ? [['File Storage', fmtMB(s.storageMB)], ['Default Quota', fmtMB(s.defaultQuotaMB)]]
+			: [['File Sync', 'off']])
 	].map(([label, num]) => `<div class="stat"><div class="num">${num}</div><div class="label">${label}</div></div>`).join('');
 }
 
@@ -756,7 +818,7 @@ async function loadUsers() {
 	allUsers = await api('user.list');
 	const tbody = document.getElementById('user-table');
 	if (!allUsers.length) {
-		tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No users</td></tr>';
+		tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No users</td></tr>';
 		return;
 	}
 	tbody.innerHTML = allUsers.map(u => `<tr>
@@ -764,13 +826,63 @@ async function loadUsers() {
 		<td><strong>${esc(u.username)}</strong></td>
 		<td>${esc(u.email || '')}</td>
 		<td>${u.libraryID}</td>
+		<td>${storageCell(u)}</td>
 		<td class="btn-group">
 			<button class="btn btn-sm" onclick="showUserInfo(${u.userID})">Info</button>
+			<button class="btn btn-sm" onclick="showQuota(${u.userID})">Quota</button>
 			<button class="btn btn-sm" onclick="showPasswd(${u.userID},'${esc(u.username)}')">Password</button>
 			<button class="btn btn-sm btn-danger" onclick="deleteUser(${u.userID},'${esc(u.username)}')">Delete</button>
 		</td>
 	</tr>`).join('');
 	document.getElementById('user-count').textContent = `${allUsers.length} user(s)`;
+}
+
+// ── File storage ──────────────────────────────────────────────────
+function fmtMB(mb) {
+	mb = Number(mb) || 0;
+	if (mb >= 1024) return (mb / 1024).toFixed(mb >= 10240 ? 0 : 1) + ' GB';
+	return (mb > 0 && mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+}
+
+function storageCell(u) {
+	const pct = u.quotaMB ? Math.min(100, u.usageMB / u.quotaMB * 100) : 0;
+	const color = pct >= 90 ? '#c62828' : pct >= 70 ? '#ef6c00' : '#2e7d32';
+	return `<div style="font-size:12px;white-space:nowrap">${fmtMB(u.usageMB)} / ${fmtMB(u.quotaMB)}${u.customQuota ? '' : ' <span style="color:var(--text-muted)">(default)</span>'}</div>
+		<div style="height:4px;background:#eee;border-radius:2px;margin-top:3px;min-width:90px"><div style="height:4px;width:${pct}%;background:${color};border-radius:2px"></div></div>`;
+}
+
+function showQuota(userID) {
+	const u = allUsers.find(x => x.userID == userID); if (!u) return;
+	document.getElementById('quota-userid').value = userID;
+	document.getElementById('quota-username').textContent = u.username;
+	document.getElementById('quota-usage').textContent = fmtMB(u.usageMB);
+	document.getElementById('quota-default').textContent = fmtMB(u.defaultQuotaMB);
+	document.getElementById('quota-mb').value = u.customQuota || '';
+	showModal('modal-quota');
+	document.getElementById('quota-mb').focus();
+}
+
+async function saveQuota() {
+	const v = document.getElementById('quota-mb').value.trim();
+	try {
+		await api('user.quota', {body: {
+			userID: parseInt(document.getElementById('quota-userid').value),
+			quota: v === '' ? null : parseInt(v)
+		}});
+		closeModal('modal-quota');
+		toast('Quota updated');
+		loadUsers();
+	} catch(e) { toast(e.message, 'error'); }
+}
+
+// PublicOpen groups can't have file storage
+function syncFileEditing(typeId, filesId) {
+	const open = document.getElementById(typeId).value === 'PublicOpen';
+	const sel = document.getElementById(filesId);
+	if (open) sel.value = 'none';
+	sel.disabled = open;
+	document.getElementById(filesId + '-hint').textContent = open
+		? 'Public groups with open membership cannot store files.' : '';
 }
 
 function showAddUser() {
@@ -829,6 +941,7 @@ async function showUserInfo(userID) {
 		<tr><td style="color:var(--text-muted)">Library ID</td><td>${u.libraryID}</td></tr>
 		<tr><td style="color:var(--text-muted)">Email</td><td>${esc(u.email || 'N/A')}</td></tr>
 		<tr><td style="color:var(--text-muted)">Created</td><td>${u.dateAdded || 'N/A'}</td></tr>
+		<tr><td style="color:var(--text-muted)">File storage</td><td>${fmtMB(u.storage.usageMB)} of ${fmtMB(u.storage.quotaMB)}</td></tr>
 	</table>`;
 	if (u.keys && u.keys.length) {
 		html += '<div style="font-weight:600;font-size:13px;margin-bottom:6px">API Keys</div>';
@@ -850,7 +963,7 @@ async function loadGroups() {
 	groupsCache = groups;
 	const tbody = document.getElementById('group-table');
 	if (!groups.length) {
-		tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No groups</td></tr>';
+		tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No groups</td></tr>';
 		return;
 	}
 	tbody.innerHTML = groups.map(g => {
@@ -862,6 +975,7 @@ async function loadGroups() {
 			<td>${esc(g.owner)}</td>
 			<td>${g.members}</td>
 			<td>${g.libraryEditing}</td>
+			<td>${g.fileEditing}</td>
 			<td class="btn-group">
 				<button class="btn btn-sm" onclick="editGroup(${g.groupID})">Settings</button>
 				<button class="btn btn-sm" onclick="showMembers(${g.groupID})">Members</button>
@@ -874,6 +988,8 @@ async function loadGroups() {
 
 function showAddGroup() {
 	['group-name','group-owner','group-desc'].forEach(id => document.getElementById(id).value = '');
+	document.getElementById('group-files').value = 'members';
+	syncFileEditing('group-type', 'group-files');
 	showModal('modal-add-group');
 	document.getElementById('group-name').focus();
 }
@@ -886,6 +1002,7 @@ async function addGroup() {
 			type: document.getElementById('group-type').value,
 			libraryEditing: document.getElementById('group-editing').value,
 			libraryReading: document.getElementById('group-reading').value,
+			fileEditing: document.getElementById('group-files').value,
 			description: document.getElementById('group-desc').value
 		}});
 		closeModal('modal-add-group');
@@ -955,6 +1072,8 @@ function editGroup(groupID) {
 	document.getElementById('edit-grp-type').value = g.type;
 	document.getElementById('edit-grp-reading').value = g.libraryReading;
 	document.getElementById('edit-grp-editing').value = g.libraryEditing;
+	document.getElementById('edit-grp-files').value = g.fileEditing;
+	syncFileEditing('edit-grp-type', 'edit-grp-files');
 	document.getElementById('edit-grp-desc').value = g.description || '';
 	showModal('modal-edit-group');
 }
@@ -970,6 +1089,7 @@ async function saveGroupSettings() {
 			type: document.getElementById('edit-grp-type').value,
 			libraryReading: document.getElementById('edit-grp-reading').value,
 			libraryEditing: document.getElementById('edit-grp-editing').value,
+			fileEditing: document.getElementById('edit-grp-files').value,
 			description: document.getElementById('edit-grp-desc').value
 		}});
 		toast('Group settings updated');
