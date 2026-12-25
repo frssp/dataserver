@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { RichText } from '../utils/richText';
-import { attachmentFileURL, fetchChildren } from '../api/zotero';
-import { hasStoredFile, formatFileSize } from '../utils/attachments';
+import { attachmentFileURL, fetchChildren, isSignedIn } from '../api/zotero';
+import { hasStoredFile, formatFileSize, isPDFAttachment, zoteroAppURL } from '../utils/attachments';
 import type { ZoteroItem, LibraryContext } from '../types/zotero';
 
 interface Props {
@@ -208,6 +208,17 @@ export default function ItemDetail({ item, library }: Props) {
       <div className="detail-content">
         {activeTab === 'info' && (
           <div className="detail-info">
+            {isSignedIn() && item.data.itemType !== 'attachment' && (
+              <div className="detail-actions">
+                <a
+                  className="app-link"
+                  href={zoteroAppURL('select', library, item.key)}
+                  title="Select this item in the Zotero desktop app (it must have synced to this computer)"
+                >
+                  Show in Zotero
+                </a>
+              </div>
+            )}
             {item.data.itemType === 'attachment' && (
               <div className="attachment-file">
                 {hasStoredFile(item) ? (
@@ -241,6 +252,15 @@ export default function ItemDetail({ item, library }: Props) {
                     No file on the server yet. Turn on file syncing in the Zotero
                     client and sync.
                   </div>
+                )}
+                {isSignedIn() && isPDFAttachment(item) && (
+                  <a
+                    className={`attachment-open ${hasStoredFile(item) ? 'secondary' : ''}`}
+                    href={zoteroAppURL('open-pdf', library, item.key)}
+                    title="Open in the Zotero desktop app's reader (it must have synced to this computer)"
+                  >
+                    Open in Zotero
+                  </a>
                 )}
               </div>
             )}

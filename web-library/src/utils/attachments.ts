@@ -1,4 +1,4 @@
-import type { ZoteroItem } from '../types/zotero';
+import type { ZoteroItem, LibraryContext } from '../types/zotero';
 
 // Which icon an attachment row gets, like the Zotero client: PDF, other
 // stored file, or link (linked_url/linked_file, never on the server).
@@ -38,4 +38,27 @@ export function fileLabel(item: ZoteroItem): string {
     return 'No file on server';
   }
   return '';
+}
+
+// Links into the Zotero desktop app (handled by ZoteroProtocolHandler in the
+// client). Item keys are the same on every synced device, so these land on
+// the right item as long as it has synced to that computer. "select" shows the
+// item in the main window; "open-pdf" opens a PDF in the built-in reader.
+export function zoteroAppURL(
+  action: 'select' | 'open-pdf',
+  library: LibraryContext,
+  itemKey: string,
+): string {
+  const lib = library.type === 'user' ? 'library' : `groups/${library.id}`;
+  return `zotero://${action}/${lib}/items/${itemKey}`;
+}
+
+// The app can open a PDF from its own local copy, so this doesn't need the
+// file to be on the server; only link attachments can't be opened.
+export function isPDFAttachment(item: ZoteroItem): boolean {
+  return (
+    item.data.itemType === 'attachment' &&
+    item.data.contentType === 'application/pdf' &&
+    item.data.linkMode !== 'linked_url'
+  );
 }

@@ -1127,3 +1127,30 @@ a.nav-user:hover { color: #c1302b; }
   align-items: center;
   gap: 4px;
 }
+
+/* ── Links into the Zotero desktop app ──────────────────── */
+.attachment-open.secondary {
+  margin-left: 6px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.app-link {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.app-link:hover {
+  background: var(--bg-hover);
+}

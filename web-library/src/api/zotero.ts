@@ -96,6 +96,12 @@ export async function verifySession(): Promise<UserInfo | null> {
   }
 }
 
+// Anonymous viewers of a public group can't have that library in their own
+// Zotero app, so app links are only offered to signed-in users.
+export function isSignedIn(): boolean {
+  return !!getApiKey();
+}
+
 export function logout() {
   clearAuth();
 }
