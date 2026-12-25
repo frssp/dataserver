@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import DOMPurify from 'dompurify';
 import { RichText } from '../utils/richText';
-import { attachmentFileURL, fetchChildren } from '../api/zotero';
-import { hasStoredFile, formatFileSize } from '../utils/attachments';
+import { attachmentFileURL, fetchChildren, isSignedIn } from '../api/zotero';
+import { hasStoredFile, formatFileSize, isPDFAttachment, zoteroAppURL } from '../utils/attachments';
 import type { ZoteroItem, LibraryContext } from '../types/zotero';
 
 interface Props {
@@ -208,6 +208,18 @@ export default function ItemDetail({ item, library }: Props) {
       <div className="detail-content">
         {activeTab === 'info' && (
           <div className="detail-info">
+            {isSignedIn() && item.data.itemType !== 'attachment' && (
+              <div className="detail-actions">
+                <a
+                  className="app-link"
+                  href={zoteroAppURL('select', library, item.key)}
+                  title="Select this item in the Zotero desktop app (it must have synced to this computer)"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/><path d="M6.5 11l3-3M7 8h2.5v2.5"/></svg>
+                  Show in Zotero
+                </a>
+              </div>
+            )}
             {item.data.itemType === 'attachment' && (
               <div className="attachment-file">
                 {hasStoredFile(item) ? (
@@ -241,6 +253,16 @@ export default function ItemDetail({ item, library }: Props) {
                     No file on the server yet. Turn on file syncing in the Zotero
                     client and sync.
                   </div>
+                )}
+                {isSignedIn() && isPDFAttachment(item) && (
+                  <a
+                    className={`attachment-open ${hasStoredFile(item) ? 'secondary' : ''}`}
+                    href={zoteroAppURL('open-pdf', library, item.key)}
+                    title="Open in the Zotero desktop app's reader (it must have synced to this computer)"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/><path d="M6.5 11l3-3M7 8h2.5v2.5"/></svg>
+                    Open in Zotero
+                  </a>
                 )}
               </div>
             )}

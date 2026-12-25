@@ -1089,7 +1089,9 @@ a.nav-user:hover { color: #c1302b; }
 }
 
 .attachment-open {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-top: 8px;
   padding: 4px 12px;
   border-radius: var(--radius);
@@ -1126,4 +1128,37 @@ a.nav-user:hover { color: #c1302b; }
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* ── Links into the Zotero desktop app ──────────────────── */
+.attachment-open.secondary {
+  margin-left: 6px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+/* Full-width primary button: on a regular item it's the panel's main action. */
+.detail-actions {
+  margin-bottom: 10px;
+}
+
+.app-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-link:hover {
+  opacity: 0.9;
 }
