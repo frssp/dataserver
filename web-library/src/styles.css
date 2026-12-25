@@ -1002,3 +1002,128 @@ a.nav-user:hover { color: #c1302b; }
   color: var(--text-muted);
   font-size: 11px;
 }
+
+/* ── Attachment / note child rows ───────────────────────── */
+.twisty {
+  width: 14px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.twisty:hover {
+  color: var(--text-primary);
+}
+
+.twisty-spacer {
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.child-count {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--accent-light);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.items-table tbody tr.child-row td.item-title {
+  padding-left: 40px;
+  font-weight: 400;
+}
+
+.items-table tbody tr.child-row {
+  font-size: 12px;
+}
+
+.items-table tbody tr.child-status td {
+  padding-left: 40px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: default;
+}
+
+.child-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.file-badge.missing {
+  font-style: italic;
+}
+
+/* ── Attachment file box (detail panel) ─────────────────── */
+.attachment-file {
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-header);
+}
+
+.attachment-file-name {
+  font-size: 13px;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.attachment-file-meta {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.attachment-open {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.attachment-open:hover {
+  opacity: 0.9;
+}
+
+/* ── Disclosure chevron (all expand/collapse toggles) ───── */
+.chevron {
+  display: block;
+  color: var(--text-muted);
+  transition: transform 0.12s ease;
+}
+
+.chevron.open {
+  transform: rotate(90deg);
+}
+
+.tree-toggle,
+.twisty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+}
+
+.tag-filter-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
