@@ -604,18 +604,21 @@ files in My Library using Zotero* (and the same for group libraries).
 
 ### Notes
 
-- **Quota**: 300 MB per user by default; group files count against the group
-  owner. To raise it for a user, set a quota in MB **and** an expiration date
-  (a row with a past or NULL expiration is ignored):
-  ``INSERT INTO zotero_master.storageAccounts (userID, quota, expiration)
-  VALUES (<userID>, 20000, '2037-12-31') ON DUPLICATE KEY UPDATE quota=20000, expiration='2037-12-31';``
-  The new value applies within a minute (cached in memcached).
-- **Group libraries**: files sync only when the group's `fileEditing` is
-  `members` or `admins`. Set `fileEditing="members"` when creating the group
-  through the API (§6). For an existing group created with `none`, run
-  ``UPDATE zotero_master.`groups` SET fileEditing='members', version=version+1, dateModified=CURRENT_TIMESTAMP WHERE groupID=<id>;``
-  and then `docker compose restart memcached`. Clients only notice the change
-  if `version` increases.
+- **Quota**: 10 GB per user by default (`ZOTERO_STORAGE_DEFAULT_QUOTA` in
+  `docker/.env`, in MB; regenerate `config.inc.php` after changing it). Group
+  files count against the group owner. Per-user quotas: **admin.php → Users →
+  Quota** (empty = back to the default), or
+  `docker compose exec php-fpm php admin/manage user quota <username> <MB|default>`.
+  A quota can't be set below what the user already uses. Changes apply within
+  a minute (cached in memcached). Users see their usage under
+  **Account → Settings**, and the admin **Status** tab shows the total.
+- **Group libraries**: files sync only when the group's *File Editing* is
+  *All Members* or *Admins Only*. New groups get *All Members* when file sync
+  is on. Change it in **admin.php → Groups → Settings**, in the owner's
+  **Account → Groups** settings, or with
+  `php admin/manage group files <groupID> <members|admins|none>`.
+  Public groups with open membership can't store files (Zotero rule).
+  Clients pick the change up on their next sync.
 - **Backups**: back up the `garage_meta` and `garage_data` Docker volumes
   together with the MySQL dump.
 - **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the

@@ -932,7 +932,8 @@ class Zotero_Storage {
 		}
 		
 		$personalQuota = self::getUserValues($userID);
-		if ($personalQuota && $personalQuota['expiration'] < time()) {
+		// Self-hosted: a quota without an expiration date never expires
+		if ($personalQuota && $personalQuota['expiration'] && $personalQuota['expiration'] < time()) {
 			$personalQuota = false;
 		}
 		$personalQuota = $personalQuota ? $personalQuota['quota'] : 0;
@@ -943,11 +944,21 @@ class Zotero_Storage {
 		}
 		
 		$quota = max($personalQuota, $instQuota);
-		$quota = $quota ? $quota : self::$defaultQuota;
+		$quota = $quota ? $quota : self::getDefaultQuota();
 		
 		Z_Core::$MC->set($cacheKey, $quota, 60);
 		
 		return $quota;
+	}
+	
+	/**
+	 * Default per-user quota in MB. Self-hosted: Z_CONFIG::$STORAGE_DEFAULT_QUOTA,
+	 * or 10 GB for a config.inc.php generated before that setting existed.
+	 */
+	public static function getDefaultQuota() {
+		return !empty(Z_CONFIG::$STORAGE_DEFAULT_QUOTA)
+			? (int) Z_CONFIG::$STORAGE_DEFAULT_QUOTA
+			: 10240;
 	}
 	
 	public static function getUserUsage($userID, $unit = 'b', $uncached = false) {
