@@ -126,7 +126,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 			<p class="lede">사내 Zotero 서버 사용법입니다 — 계정을 만들고, 브라우저에서 라이브러리를 보고, Zotero 데스크톱 앱을 동기화하는 방법을 안내합니다.</p>
 
 			<div class="note warn">
-				<strong>메타데이터 전용 동기화.</strong> 이 서버는 <strong>참고문헌 항목·컬렉션·태그·노트·저장된 검색</strong>만 동기화합니다. <strong>첨부 파일이나 PDF는 동기화하지 않습니다.</strong> 파일은 추가한 그 기기에만 남습니다.
+				<strong>무엇이 동기화되나요?</strong> <strong>참고문헌 항목·컬렉션·태그·노트·저장된 검색</strong>은 항상 동기화됩니다. <strong>첨부 파일·PDF</strong>는 서버 관리자가 파일 저장소를 켠 경우에만 동기화됩니다. 켜져 있는지는 관리자에게 확인하세요.
 			</div>
 
 			<div class="note warn backup-note"><strong>⚠️ 동기화 전에 백업하세요.</strong> 이 서버로 처음 동기화하기 전에, 기존 라이브러리를 <strong>Zotero RDF로 내보내 백업</strong>해 두는 것을 강력히 권장합니다. 방법은 아래 <a href="#client">3. 데스크톱 앱 동기화</a>를 참고하세요.</div>
@@ -187,7 +187,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<h3 class="substep-h3"><span class="substep">1</span>서버 주소 설정</h3>
 				<ol>
 					<li>Zotero에서 <span class="kbd">편집 Edit</span> → <span class="kbd">설정 Settings</span> 을 엽니다. (macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>)</li>
-					<li><strong>고급 Advanced</strong> 탭 → <strong>환경설정 편집기 Config Editor</strong> 로 들어가 경고에 동의합니다.</li>
+					<li><strong>고급 Advanced</strong> 탭 → <strong>설정 편집기 Config Editor</strong> 로 들어가 경고에 동의합니다.</li>
 					<li>아래 두 항목을 설정합니다. (검색창에 이름을 붙여넣고, 더블클릭해서 값을 변경)</li>
 				</ol>
 				<table class="pref-table">
@@ -200,12 +200,12 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<div class="note"><strong>끝 슬래시(/) 권장.</strong> 예시처럼 주소 끝에 <code>/</code>를 붙이는 것을 권장합니다. (Zotero 7 클라이언트는 슬래시가 없어도 대개 동작하지만, 예시와 똑같이 맞춰 두면 더 안전합니다.)</div>
 				<div class="shots">
 					<figure class="shot">
-						<span class="shot-frame"><img src="/manual/config-editor-api-url.png" alt="환경설정 편집기에서 api.url 설정" onerror="this.closest('.shot').classList.add('missing')"></span>
+						<span class="shot-frame"><img src="/manual/config-editor-api-url.png" alt="설정 편집기에서 api.url 설정" onerror="this.closest('.shot').classList.add('missing')"></span>
 						<div class="shot-missing">📷 스크린샷 자리 — <code>/manual/config-editor-api-url.png</code></div>
 						<figcaption><code>api.url</code> 값을 설정한 모습 (끝 슬래시 포함)</figcaption>
 					</figure>
 					<figure class="shot">
-						<span class="shot-frame"><img src="/manual/config-editor-streaming-enabled.png" alt="환경설정 편집기에서 streaming.enabled 설정" onerror="this.closest('.shot').classList.add('missing')"></span>
+						<span class="shot-frame"><img src="/manual/config-editor-streaming-enabled.png" alt="설정 편집기에서 streaming.enabled 설정" onerror="this.closest('.shot').classList.add('missing')"></span>
 						<div class="shot-missing">📷 스크린샷 자리 — <code>/manual/config-editor-streaming-enabled.png</code></div>
 						<figcaption><code>streaming.enabled = false</code> 로 설정한 모습</figcaption>
 					</figure>
@@ -215,7 +215,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<h3 class="substep-h3"><span class="substep">2</span>로그인</h3>
 				<ol>
 					<li><span class="kbd">설정 Settings</span> → <strong>계정 Account</strong> 를 엽니다. (Zotero 9 이하는 <strong>동기화 Sync</strong> 탭)</li>
-					<li><strong>로그인(Sign In / Link Account)</strong> 을 클릭하면 브라우저에 로그인 페이지가 열립니다.</li>
+					<li><strong>로그인 Log In</strong> 을 클릭하면 브라우저에 로그인 페이지가 열립니다.</li>
 					<li>가입할 때 쓴 <strong>사용자명(또는 이메일)과 비밀번호</strong>를 입력하고 확인합니다. 데스크톱 앱이 접근 권한을 자동으로 받아옵니다.</li>
 					<li>다시 <strong>계정 Account</strong> 화면에 계정이 연결되어 표시됩니다. 도구 모음의 <strong>동기화 버튼</strong>(초록색 회전 화살표)을 눌러 동기화합니다.</li>
 				</ol>
@@ -223,7 +223,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					<figure class="shot">
 						<span class="shot-frame"><img src="/manual/sync-signin.png" alt="Zotero 설정 → 계정의 로그인 패널" onerror="this.closest('.shot').classList.add('missing')"></span>
 						<div class="shot-missing">📷 스크린샷 자리 — <code>/manual/sync-signin.png</code></div>
-						<figcaption><span class="cap-num">1</span>Zotero 데스크톱 앱: 설정 → 계정(Account)의 로그인(Sign In / Link Account) 버튼</figcaption>
+						<figcaption><span class="cap-num">1</span>Zotero 데스크톱 앱: 설정 → 계정(Account)의 로그인(Log In) 버튼</figcaption>
 					</figure>
 					<figure class="shot">
 						<span class="shot-frame"><img src="/manual/sync-signin-web.png" alt="브라우저에 열리는 로그인 폼" onerror="this.closest('.shot').classList.add('missing')"></span>
@@ -239,7 +239,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					<li><strong>동기화 버튼</strong>을 누르면(또는 자동 동기화로) 변경 내용이 서버에 반영됩니다.</li>
 					<li>다른 컴퓨터에서도 같은 설정을 하고 같은 계정으로 로그인하면 동일한 라이브러리를 사용할 수 있습니다.</li>
 				</ul>
-				<div class="note warn"><strong>파일은 동기화되지 않습니다.</strong> 첨부 파일·PDF는 업로드되지 않으니, 계정(Account) 설정의 "파일 동기화(File Syncing)" 옵션은 꺼 두세요. 이 서버는 라이브러리(메타데이터) 동기화만 동작합니다.</div>
+				<div class="note"><strong>PDF도 동기화하려면</strong> 계정(Account) 설정의 "파일 동기화(File Syncing)"에서 "내 라이브러리 첨부파일 동기화 도구"(Sync attachment files in My Library using)를 켜고 Zotero를 선택하세요. 그룹 라이브러리 항목(Sync attachment files in group libraries)도 켜세요. 서버에 파일 저장소가 켜져 있지 않으면 업로드가 실패하니, 그때는 이 옵션을 꺼 두세요.</div>
 			</section>
 
 			<section id="groups">
@@ -276,7 +276,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 			<section id="faq">
 				<h2>자주 묻는 질문</h2>
 				<h3>다른 컴퓨터에서 PDF가 안 보여요.</h3>
-				<p>정상입니다. 이 서버는 메타데이터만 동기화합니다. 참고문헌 항목은 동기화되지만, 첨부 파일은 추가한 컴퓨터에만 남습니다.</p>
+				<p>두 컴퓨터 모두 계정(Account) 설정에서 "파일 동기화(File Syncing)"가 켜져 있는지 확인하고, PDF를 추가한 컴퓨터에서 먼저 동기화하세요. 그래도 안 되면 서버에 파일 저장소가 켜져 있는지 관리자에게 확인하세요. 꺼져 있으면 참고문헌 항목만 동기화되고 첨부 파일은 추가한 컴퓨터에만 남습니다. 웹 라이브러리에서 항목 옆 화살표를 펼치면 서버에 PDF가 올라갔는지 볼 수 있습니다.</p>
 				<h3>설정 직후 동기화가 실패해요.</h3>
 				<p><code>extensions.zotero.api.url</code>이 위 예시 주소와 같은지, <code>streaming.enabled</code>가 <code>false</code>인지, Zotero를 재시작했는지 확인하세요. 그리고 Zotero가 로그인에 쓰는 브라우저에서 이 사이트가 열리는지 확인하세요.</p>
 				<h3>클라이언트에서 로그인을 누르면 <code>localhost</code> 페이지가 열려요.</h3>
@@ -318,7 +318,7 @@ docker compose restart php-fpm</div>
 			<p class="lede">How to use this self-hosted Zotero server — create an account, browse your library in the browser, and sync the Zotero desktop app.</p>
 
 			<div class="note warn">
-				<strong>Metadata-only sync.</strong> This server syncs your <strong>references, collections, tags, notes, and saved searches</strong>. It does <strong>not</strong> sync attached files or PDFs — those stay on the device where you added them.
+				<strong>What syncs?</strong> Your <strong>references, collections, tags, notes, and saved searches</strong> always sync. <strong>Attached files and PDFs</strong> sync only if your server admin has turned on file storage. Ask your admin whether it's on.
 			</div>
 
 			<div class="note warn backup-note"><strong>⚠️ Back up before you sync.</strong> Before your first sync to this server, we strongly recommend exporting your existing library as a <strong>Zotero RDF</strong> backup. See <a href="#client">3. Sync the desktop app</a> for how.</div>
@@ -407,7 +407,7 @@ docker compose restart php-fpm</div>
 				<h3 class="substep-h3"><span class="substep">B</span>Sign in</h3>
 				<ol>
 					<li>Open <span class="kbd">Settings</span> → <strong>Account</strong> (called <strong>Sync</strong> in Zotero 9 and earlier).</li>
-					<li>Click <strong>Sign In</strong> / <strong>Link Account</strong>. Zotero opens a login page in your browser.</li>
+					<li>Click <strong>Log In</strong>. Zotero opens a login page in your browser.</li>
 					<li>Enter the <strong>username (or email) and password</strong> you registered with, and confirm. The desktop app picks up your access automatically.</li>
 					<li>Back in <strong>Account</strong>, your account shows as linked. Click the <strong>Sync</strong> button (green circular arrows) in the toolbar to sync.</li>
 				</ol>
@@ -415,7 +415,7 @@ docker compose restart php-fpm</div>
 					<figure class="shot">
 						<span class="shot-frame"><img src="/manual/sync-signin.png" alt="Zotero Settings → Account sign-in panel" onerror="this.closest('.shot').classList.add('missing')"></span>
 						<div class="shot-missing">📷 Screenshot slot — <code>/manual/sync-signin.png</code></div>
-						<figcaption><span class="cap-num">1</span>Zotero desktop app: the Sign In / Link Account button in Settings → Account</figcaption>
+						<figcaption><span class="cap-num">1</span>Zotero desktop app: the Log In button in Settings → Account</figcaption>
 					</figure>
 					<figure class="shot">
 						<span class="shot-frame"><img src="/manual/sync-signin-web.png" alt="The browser login form that opens" onerror="this.closest('.shot').classList.add('missing')"></span>
@@ -431,7 +431,7 @@ docker compose restart php-fpm</div>
 					<li>Press the <strong>Sync</strong> button (or let auto-sync run) to push changes to the server.</li>
 					<li>On another computer, repeat this setup and sign in with the same account to get the same library.</li>
 				</ul>
-				<div class="note warn"><strong>Files don't sync.</strong> Attachments and PDFs are not uploaded. Keep the "File Syncing" options in Account settings turned off — only library/metadata sync works here.</div>
+				<div class="note"><strong>To sync PDFs too,</strong> turn on "Sync attachment files in My Library using Zotero" (and the same for group libraries) under "File Syncing" in Account settings. If the server has no file storage, uploads fail; keep these options off in that case.</div>
 			</section>
 
 			<section id="groups">
@@ -468,7 +468,7 @@ docker compose restart php-fpm</div>
 			<section id="faq">
 				<h2>FAQ</h2>
 				<h3>My PDFs aren't showing up on another computer.</h3>
-				<p>That's expected — this server syncs metadata only. The reference entry syncs, but the attached file stays on the computer where you added it.</p>
+				<p>Check that "File Syncing" is on in Account settings on both computers, and sync first on the computer where you added the PDF. If that doesn't help, ask your admin whether file storage is turned on for the server. Without it, only the reference entry syncs and the file stays on the computer where you added it. In the web library, expand an item with its arrow to see whether its PDF is on the server.</p>
 				<h3>Sync fails right after setup.</h3>
 				<p>Double-check <code>extensions.zotero.api.url</code> matches the address above, that <code>streaming.enabled</code> is <code>false</code>, and that you restarted Zotero. Make sure you can open this site in the same browser Zotero uses for sign-in.</p>
 				<h3>Clicking sign-in in the client opens a <code>localhost</code> page.</h3>

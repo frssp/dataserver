@@ -395,7 +395,7 @@ Quit Zotero completely and reopen it.
 
 ### Step 3: Log in
 
-Go to **Settings → Account** (Zotero 10+; the pane was called **Sync** in Zotero 9 and earlier) and click **Sign In**.
+Go to **Settings → Account** (Zotero 10+; the pane was called **Sync** in Zotero 9 and earlier) and click **Log In**.
 
 Zotero 7+ opens a browser to `http://YOUR_SERVER:8080/login?session=<token>`. Enter:
 

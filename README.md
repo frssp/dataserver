@@ -224,7 +224,7 @@ docker compose logs -f mysql     # MySQL 로그
 | `extensions.zotero.streaming.enabled` | `false` |
 
 4. Zotero 재시작
-5. `편집` → `설정` → `계정`(Account)에서 `Sign In` 클릭 (Zotero 9 이하는 `동기화` 탭)
+5. `편집` → `설정` → `계정`(Account)에서 `Log In` 클릭 (Zotero 9 이하는 `동기화` 탭)
 6. 브라우저가 `http://<서버주소>:8080/login?session=...` 페이지를 열면 사용자명/비밀번호 입력
 7. "Signed in" 표시 후 클라이언트로 돌아오면 자동으로 동기화 키가 등록됨
 
