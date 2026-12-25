@@ -29,6 +29,7 @@ class Zotero_FullText {
 	private static $minFileSizeStandardIA = 75 * 1024;
 	private static $elasticsearchType = "item_fulltext";
 	public static $metadata = ['indexedChars', 'totalChars', 'indexedPages', 'totalPages'];
+	private static $s3DeleteFailed = false;
 	
 	public static function indexItem(Zotero_Item $item, $data) {
 		if (!$item->isAttachment()) {
@@ -295,13 +296,14 @@ class Zotero_FullText {
 		
 		// Delete from S3 (skip if bucket not configured)
 		if (!empty(Z_CONFIG::$S3_BUCKET_FULLTEXT)) {
-			$s3Client = Z_Core::$AWS->createS3();
-			$start = microtime(true);
-			$s3Client->deleteObject([
-				'Bucket' => Z_CONFIG::$S3_BUCKET_FULLTEXT,
-				'Key' => $libraryID . '/' . $key
-			]);
-			StatsD::timing("s3.fulltext.delete", (microtime(true) - $start) * 1000);
+			self::deleteFromS3(function ($s3Client) use ($libraryID, $key) {
+				$start = microtime(true);
+				$s3Client->deleteObject([
+					'Bucket' => Z_CONFIG::$S3_BUCKET_FULLTEXT,
+					'Key' => $libraryID . '/' . $key
+				]);
+				StatsD::timing("s3.fulltext.delete", (microtime(true) - $start) * 1000);
+			});
 		}
 
 		Zotero_DB::commit();
@@ -315,14 +317,35 @@ class Zotero_FullText {
  
 		// Delete from S3 (skip if bucket not configured)
 		if (!empty(Z_CONFIG::$S3_BUCKET_FULLTEXT)) {
-			$s3Client = Z_Core::$AWS->createS3();
-			$start = microtime(true);
-			// Potentially slow, because internally it lists objects and then deletes by batches of 1000
-			$s3Client->deleteMatchingObjects(Z_CONFIG::$S3_BUCKET_FULLTEXT, $libraryID . '/');
-			StatsD::timing("s3.fulltext.bulk_delete", (microtime(true) - $start) * 1000);
+			self::deleteFromS3(function ($s3Client) use ($libraryID) {
+				$start = microtime(true);
+				// Potentially slow, because internally it lists objects and then deletes by batches of 1000
+				$s3Client->deleteMatchingObjects(Z_CONFIG::$S3_BUCKET_FULLTEXT, $libraryID . '/');
+				StatsD::timing("s3.fulltext.bulk_delete", (microtime(true) - $start) * 1000);
+			});
 		}
  		
 		Zotero_DB::commit();
+	}
+	
+	/**
+	 * Delete full-text content from S3 without failing the surrounding deletion
+	 *
+	 * A leftover full-text object is harmless, whereas an exception here would abort the DB
+	 * transaction and block metadata sync while storage is down. After one failure, skip S3 for
+	 * the rest of the request so that a multi-item deletion doesn't wait for a timeout per item.
+	 */
+	private static function deleteFromS3(callable $callback) {
+		if (self::$s3DeleteFailed) {
+			return;
+		}
+		try {
+			$callback(Z_Core::$AWS->createS3());
+		}
+		catch (Exception $e) {
+			self::$s3DeleteFailed = true;
+			Z_Core::logError("WARNING: Full-text content not deleted from S3: " . $e->getMessage());
+		}
 	}
 	
 	public static function deleteByLibraryMySQL($libraryID) {

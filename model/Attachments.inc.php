@@ -54,6 +54,11 @@ class Zotero_Attachments {
 	}
 	
 	public static function getTemporaryURL(Zotero_Item $item, $onlyStream = false) {
+		// Without an attachment proxy (self-hosted), link directly to the stored file
+		if (empty(Z_CONFIG::$ATTACHMENT_PROXY_URL)) {
+			return Zotero_Storage::getDownloadURL($item, self::$urlTTL);
+		}
+		
 		$info = Zotero_Storage::getLocalFileItemInfo($item);
 		$storageFileID = $info['storageFileID'];
 		$mtime = $info['mtime'];
