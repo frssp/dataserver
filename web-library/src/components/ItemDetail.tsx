@@ -8,6 +8,8 @@ import type { ZoteroItem, LibraryContext } from '../types/zotero';
 interface Props {
   item: ZoteroItem | null;
   library: LibraryContext;
+  // Opens the in-app PDF viewer, optionally scrolled to one annotation
+  onOpenPdf?: (attachment: ZoteroItem, annotationKey?: string) => void;
 }
 
 type Tab = 'info' | 'notes' | 'annotations' | 'tags';
@@ -62,13 +64,21 @@ function formatCreatorName(creator: {
 
 // annotationSortIndex is zero-padded ("00015|000000|00000"), so plain string
 // ordering puts annotations in reading order.
-function bySortIndex(a: ZoteroItem, b: ZoteroItem): number {
+export function bySortIndex(a: ZoteroItem, b: ZoteroItem): number {
   return String(a.data.annotationSortIndex || '').localeCompare(
     String(b.data.annotationSortIndex || ''),
   );
 }
 
-function Annotation({ item }: { item: ZoteroItem }) {
+export function Annotation({
+  item,
+  selected,
+  onClick,
+}: {
+  item: ZoteroItem;
+  selected?: boolean;
+  onClick?: () => void;
+}) {
   const text = String(item.data.annotationText || '').trim();
   const comment = String(item.data.annotationComment || '').trim();
   const page = item.data.annotationPageLabel;
@@ -79,8 +89,10 @@ function Annotation({ item }: { item: ZoteroItem }) {
 
   return (
     <div
-      className="annotation"
+      className={`annotation ${onClick ? 'clickable' : ''} ${selected ? 'selected' : ''}`}
       style={{ borderLeftColor: item.data.annotationColor || 'var(--border)' }}
+      onClick={onClick}
+      title={onClick ? 'Show in the PDF' : undefined}
     >
       {text && <div className="annotation-text">{text}</div>}
       {comment && <div className="annotation-comment">{comment}</div>}
@@ -92,7 +104,7 @@ function Annotation({ item }: { item: ZoteroItem }) {
   );
 }
 
-export default function ItemDetail({ item, library }: Props) {
+export default function ItemDetail({ item, library, onOpenPdf }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('info');
   const [children, setChildren] = useState<ZoteroItem[] | null>(null);
   const [groups, setGroups] = useState<AnnotationGroup[] | null>(null);
@@ -123,6 +135,13 @@ export default function ItemDetail({ item, library }: Props) {
       cancelled = true;
     };
   }, [itemKey, hasChildren, library.type, library.id]);
+
+  // The first stored PDF among the children, for a "View PDF" button on the
+  // parent item, like double-clicking an item in the Zotero client.
+  const firstPdf = useMemo(
+    () => (children || []).find((c) => hasStoredFile(c) && c.data.contentType === 'application/pdf'),
+    [children],
+  );
 
   const childNotes = useMemo(
     () => (children || []).filter((c) => c.data.itemType === 'note'),
@@ -208,8 +227,15 @@ export default function ItemDetail({ item, library }: Props) {
       <div className="detail-content">
         {activeTab === 'info' && (
           <div className="detail-info">
-            {isSignedIn() && item.data.itemType !== 'attachment' && (
+            {item.data.itemType !== 'attachment' && (isSignedIn() || (firstPdf && onOpenPdf)) && (
               <div className="detail-actions">
+                {firstPdf && onOpenPdf && (
+                  <button className="app-link primary" onClick={() => onOpenPdf(firstPdf)}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/></svg>
+                    View PDF
+                  </button>
+                )}
+                {isSignedIn() && (
                 <a
                   className="app-link"
                   href={zoteroAppURL('select', library, item.key)}
@@ -218,6 +244,7 @@ export default function ItemDetail({ item, library }: Props) {
                   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/><path d="M6.5 11l3-3M7 8h2.5v2.5"/></svg>
                   Show in Zotero
                 </a>
+                )}
               </div>
             )}
             {item.data.itemType === 'attachment' && (
@@ -233,14 +260,20 @@ export default function ItemDetail({ item, library }: Props) {
                         ? ` · ${formatFileSize(item.links.enclosure.length)}`
                         : ''}
                     </div>
-                    <a
-                      className="attachment-open"
-                      href={attachmentFileURL(library.type, library.id, item.key)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {item.data.contentType === 'application/pdf' ? 'Open PDF' : 'Open file'}
-                    </a>
+                    {item.data.contentType === 'application/pdf' && onOpenPdf ? (
+                      <button className="attachment-open" onClick={() => onOpenPdf(item)}>
+                        View PDF
+                      </button>
+                    ) : (
+                      <a
+                        className="attachment-open"
+                        href={attachmentFileURL(library.type, library.id, item.key)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {item.data.contentType === 'application/pdf' ? 'Open PDF' : 'Open file'}
+                      </a>
+                    )}
                   </>
                 ) : item.data.linkMode === 'linked_url' ? (
                   <div className="attachment-file-meta">Link attachment (no stored file)</div>
@@ -361,7 +394,15 @@ export default function ItemDetail({ item, library }: Props) {
                     </div>
                   )}
                   {group.annotations.map((annotation) => (
-                    <Annotation key={annotation.key} item={annotation} />
+                    <Annotation
+                      key={annotation.key}
+                      item={annotation}
+                      onClick={
+                        onOpenPdf && hasStoredFile(group.attachment)
+                          ? () => onOpenPdf(group.attachment, annotation.key)
+                          : undefined
+                      }
+                    />
                   ))}
                 </div>
               ))

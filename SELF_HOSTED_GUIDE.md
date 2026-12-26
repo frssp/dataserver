@@ -628,6 +628,8 @@ docker compose exec php-fpm mv include/config/config.inc.php include/config/conf
 docker compose restart php-fpm nginx
 # Only the S3 settings should differ:
 docker compose exec php-fpm diff include/config/config.inc.php.bak include/config/config.inc.php
+# Let the web library's PDF viewer read files (CORS on the bucket; safe to re-run):
+docker compose exec php-fpm php admin/storage_cors
 ```
 
 Delete `config.inc.php.bak` afterwards, since it contains passwords.
@@ -681,6 +683,14 @@ files in My Library using Zotero* (and the same for group libraries).
   `php admin/manage group files <groupID> <members|admins|none>`.
   Public groups with open membership can't store files (Zotero rule).
   Clients pick the change up on their next sync.
+- **Web library PDF viewer**: PDFs open inside the web library, with the
+  Zotero highlights, notes and drawings shown on the pages. The browser
+  downloads the file straight from Garage, which needs the CORS rule that
+  `admin/storage_cors` sets (GET/HEAD from any origin; the signed URLs are
+  the access control). Existing deployments: run it once,
+  `docker compose exec php-fpm php admin/storage_cors`. If the viewer says it
+  can't read the file, this is the fix. The browser must reach
+  `ZOTERO_S3_PUBLIC_ENDPOINT`, as the Zotero app does.
 - **Backups**: `docker/backup.sh` includes the Garage volumes (§10).
 - **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the
   `Host` header unchanged (download URLs are signed for it) and set
