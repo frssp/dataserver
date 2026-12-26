@@ -59,7 +59,8 @@ A browser-based library viewer at `/library/`, built with Vite + React + TypeScr
 - Collection tree with hierarchical folders (per-collection item counts; "My Library" shows the library total)
 - Tag filter panel
 - Sortable columns with configurable visible columns (saved to localStorage)
-- Item detail panel (Info/Notes/Tags tabs)
+- Item detail panel (Info/Notes/Annotations/Tags tabs)
+- In-app PDF viewer (`PdfViewer.tsx`, pdf.js lazy-loaded): pages, zoom, selectable text, Zotero annotations drawn on the page with a clickable list. Downloads from the signed `/file/view/url`, so the bucket needs CORS (`admin/storage_cors`)
 - Search (title/creator/year)
 - Pagination: total-item count and pager shown at the top (and bottom) of the list, configurable page size (50/100/200, persisted to localStorage); the list scrolls with the bottom pager pinned in place
 - Export to BibTeX/BibLaTeX/RIS/CSL JSON/CSV via context menu (requires translation server)

@@ -6,6 +6,7 @@ import CollectionTree from './CollectionTree';
 import ItemsTable from './ItemsTable';
 import ItemDetail from './ItemDetail';
 import TagFilter from './TagFilter';
+import PdfViewer from './PdfViewer';
 
 interface Props {
   userInfo?: UserInfo;
@@ -55,6 +56,11 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
   // is kept as well; it only counts while its key is still the selected one.
   const [selectedChild, setSelectedChild] = useState<ZoteroItem | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [pdfView, setPdfView] = useState<{ attachment: ZoteroItem; annotationKey?: string } | null>(null);
+  const openPdf = useCallback(
+    (attachment: ZoteroItem, annotationKey?: string) => setPdfView({ attachment, annotationKey }),
+    [],
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState('title');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -260,13 +266,23 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
             onSelectItem={handleSelectItem}
             onSort={handleSort}
             onPageChange={setPage}
+            onOpenPdf={openPdf}
             loading={loading}
           />
         </div>
         <div className="right-panel">
-          <ItemDetail item={selectedItem} library={library} />
+          <ItemDetail item={selectedItem} library={library} onOpenPdf={openPdf} />
         </div>
       </div>
+      )}
+      {pdfView && (
+        <PdfViewer
+          key={pdfView.attachment.key}
+          library={library}
+          attachment={pdfView.attachment}
+          focusAnnotationKey={pdfView.annotationKey}
+          onClose={() => setPdfView(null)}
+        />
       )}
     </div>
   );
