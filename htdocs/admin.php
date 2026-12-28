@@ -40,6 +40,9 @@ if (isset($_GET['action'])) {
 	}
 	if ($action === 'logout') {
 		requireAjaxPost();
+		foreach ($_SESSION['zotero_view_tokens'] ?? [] as $token) {
+			Zotero_AdminViewTokens::revoke($token);
+		}
 		$_SESSION = [];
 		session_destroy();
 		jsonResponse(['ok' => true]);
@@ -198,6 +201,22 @@ if (isset($_GET['action'])) {
 			Zotero_DB::query("DELETE FROM zotero_master.groupUsers WHERE userID=?", [$userID]);
 			Zotero_DB::commit();
 			jsonResponse(['ok' => true]);
+
+		// Read-only access to a user's libraries for the web library
+		// (/library/?user=<userID>). Repeating the call renews the same token.
+		case 'user.view':
+			$userID = (int)($_GET['userID'] ?? 0);
+			$username = Zotero_DB::valueQuery("SELECT username FROM zotero_master.users WHERE userID=?", [$userID]);
+			if (!$username) jsonResponse(['error' => 'User not found.'], 404);
+			$token = $_SESSION['zotero_view_tokens'][$userID] ?? Zotero_AdminViewTokens::generate();
+			if (!Zotero_AdminViewTokens::activate($token, $userID)) {
+				jsonResponse(['error' => 'Viewing user libraries requires memcached.'], 503);
+			}
+			$_SESSION['zotero_view_tokens'][$userID] = $token;
+			jsonResponse([
+				'userID' => $userID, 'username' => $username,
+				'apiKey' => $token, 'groups' => userGroups($userID)
+			]);
 
 		case 'user.info':
 			$userID = (int)($_GET['userID'] ?? 0);
@@ -834,6 +853,7 @@ async function loadUsers() {
 		<td>${u.libraryID}</td>
 		<td>${storageCell(u)}</td>
 		<td class="btn-group">
+			<button class="btn btn-sm" onclick="location.href='/library/?user=${u.userID}'">Library</button>
 			<button class="btn btn-sm" onclick="showUserInfo(${u.userID})">Info</button>
 			<button class="btn btn-sm" onclick="showQuota(${u.userID})">Quota</button>
 			<button class="btn btn-sm" onclick="showPasswd(${u.userID},'${esc(u.username)}')">Password</button>

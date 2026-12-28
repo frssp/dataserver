@@ -259,7 +259,19 @@ class ApiController extends Controller {
 					}
 				}
 			}
-			if ($key) {
+			// Self-hosted: read-only view of a user's library from the admin panel
+			if (Zotero_AdminViewTokens::isToken($key)) {
+				$this->userID = Zotero_AdminViewTokens::getUserID($key);
+				if (!$this->userID) {
+					$this->e403('Admin view has expired');
+				}
+				if ($this->isWriteMethod()) {
+					$this->e403('Admin view is read-only');
+				}
+				$this->apiKey = $key;
+				$this->grantUserPermissions($this->userID, false);
+			}
+			else if ($key) {
 				if (!Z_ENV_TESTING_SITE) {
 					$maxKeyAuthFailures = 5;
 					$keyAuthFailureWindow = 300;
@@ -1079,7 +1091,7 @@ class ApiController extends Controller {
 	 * For HTTP Auth and session-based auth, generate blanket user permissions
 	 * manually, since there's no key object
 	 */
-	protected function grantUserPermissions($userID) {
+	protected function grantUserPermissions($userID, $write=true) {
 		$this->permissions = new Zotero_Permissions($userID);
 		$libraryID = Zotero_Users::getLibraryIDFromUserID($userID);
 		
@@ -1087,9 +1099,9 @@ class ApiController extends Controller {
 		$this->permissions->setPermission($libraryID, 'library', true);
 		$this->permissions->setPermission($libraryID, 'files', true);
 		$this->permissions->setPermission($libraryID, 'notes', true);
-		$this->permissions->setPermission($libraryID, 'write', true);
+		$this->permissions->setPermission($libraryID, 'write', $write);
 		$this->permissions->setPermission(0, 'library', true);
-		$this->permissions->setPermission(0, 'write', true);
+		$this->permissions->setPermission(0, 'write', $write);
 	}
 	
 	

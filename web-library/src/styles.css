@@ -157,6 +157,48 @@ a:hover {
 .access-denied h2 { font-size: 20px; font-weight: 500; color: var(--text-primary); margin-bottom: 8px; }
 .access-denied a { color: var(--accent); }
 
+/* ── Admin view of a user's library ──────────────────────── */
+.admin-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 7px 24px;
+  background: #fff3cd;
+  border-bottom: 1px solid #f0dca0;
+  color: #664d03;
+}
+.admin-view-bar a { color: inherit; text-decoration: underline; }
+
+.admin-picker {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 36px 20px;
+  overflow-y: auto;
+}
+.admin-picker h2 { font-size: 20px; font-weight: 500; margin-bottom: 6px; }
+.admin-picker p { color: var(--text-secondary); margin-bottom: 16px; }
+.admin-picker input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+.admin-picker ul { list-style: none; border: 1px solid var(--border); border-radius: var(--radius); }
+.admin-picker ul:empty { display: none; }
+.admin-picker li + li { border-top: 1px solid var(--border-light); }
+.admin-picker li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  color: var(--text-primary);
+}
+.admin-picker li a:hover { background: var(--bg-hover); text-decoration: none; }
+.admin-picker li span { color: var(--text-secondary); }
+
 .login-register {
   margin-top: 18px;
   font-size: 13px;
@@ -307,6 +349,7 @@ a.nav-user:hover { color: #c1302b; }
 }
 
 .nav-right {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 12px;

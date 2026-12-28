@@ -69,6 +69,12 @@ export interface UserInfo {
   }>;
 }
 
+export interface AdminUser {
+  userID: number;
+  username: string;
+  email: string | null;
+}
+
 export interface LibraryContext {
   type: 'user' | 'group';
   id: number;

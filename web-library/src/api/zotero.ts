@@ -1,9 +1,14 @@
-import type { ZoteroItem, ZoteroCollection, ZoteroTag, UserInfo } from '../types/zotero';
+import type { ZoteroItem, ZoteroCollection, ZoteroTag, UserInfo, AdminUser } from '../types/zotero';
 
 const API_KEY_STORAGE = 'zotero_api_key';
 const USER_INFO_STORAGE = 'zotero_user_info';
 
+// Set while an admin is looking at a user's library. The token replaces the API
+// key for this page only, so the browser's own sign-in is left alone.
+let adminView: UserInfo | null = null;
+
 function getApiKey(): string | null {
+  if (adminView) return adminView.apiKey;
   return localStorage.getItem(API_KEY_STORAGE);
 }
 
@@ -29,14 +34,60 @@ function authHeaders(): Record<string, string> {
   return apiKey ? { 'Zotero-API-Key': apiKey } : {};
 }
 
+// GET with the current key. An admin view token expires when left idle, so it
+// is renewed once before a 403 is taken as the answer.
+async function authFetch(url: string): Promise<Response> {
+  const res = await fetch(url, { headers: authHeaders() });
+  if (res.status === 403 && adminView) {
+    try {
+      await startAdminView(adminView.userID);
+    } catch {
+      return res;
+    }
+    return fetch(url, { headers: authHeaders() });
+  }
+  return res;
+}
+
+export class AdminError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function adminFetch(action: string, params: Record<string, string> = {}, method = 'GET') {
+  const res = await fetch(`/admin.php?${new URLSearchParams({ action, ...params })}`, {
+    method,
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new AdminError(data.error || `Request failed: ${res.status}`, res.status);
+  return data;
+}
+
+// All users, for the admin's user picker. Fails with a 401 AdminError unless
+// this browser is signed in to the admin panel.
+export function fetchAdminUsers(): Promise<AdminUser[]> {
+  return adminFetch('user.list');
+}
+
+export async function startAdminView(userID: number): Promise<UserInfo> {
+  adminView = (await adminFetch('user.view', { userID: String(userID) }, 'POST')) as UserInfo;
+  return adminView;
+}
+
+export async function adminLogout(): Promise<void> {
+  await adminFetch('logout', {}, 'POST');
+}
+
 async function apiFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams({ ...params, format: 'json' });
-  const res = await fetch(`${path}?${query}`, {
-    headers: authHeaders(),
-  });
+  const res = await authFetch(`${path}?${query}`);
 
   if (res.status === 403 || res.status === 401) {
-    clearAuth();
+    if (!adminView) clearAuth();
     throw new Error('Authentication expired');
   }
   if (!res.ok) throw new Error(`API error: ${res.status}`);
@@ -97,9 +148,10 @@ export async function verifySession(): Promise<UserInfo | null> {
 }
 
 // Anonymous viewers of a public group can't have that library in their own
-// Zotero app, so app links are only offered to signed-in users.
+// Zotero app, so app links are only offered to signed-in users. The same goes
+// for an admin viewing someone else's library.
 export function isSignedIn(): boolean {
-  return !!getApiKey();
+  return !adminView && !!getApiKey();
 }
 
 export function logout() {
@@ -125,9 +177,7 @@ export async function fetchItems(
     ? `${prefix}/collections/${collectionKey}/items`
     : `${prefix}/items`;
   const query = new URLSearchParams({ format: 'json', ...params });
-  const res = await fetch(`${path}?${query}`, {
-    headers: authHeaders(),
-  });
+  const res = await authFetch(`${path}?${query}`);
 
   if (!res.ok) throw new Error(`API error: ${res.status}`);
   const items: ZoteroItem[] = await res.json();
@@ -156,9 +206,7 @@ export async function fetchChildren(
   itemKey: string,
 ): Promise<ZoteroItem[]> {
   const prefix = type === 'user' ? `/users/${id}` : `/groups/${id}`;
-  const res = await fetch(`${prefix}/items/${itemKey}/children?format=json`, {
-    headers: authHeaders(),
-  });
+  const res = await authFetch(`${prefix}/items/${itemKey}/children?format=json`);
   if (!res.ok) throw new Error(`API error: ${res.status}`);
   return res.json();
 }
@@ -193,9 +241,7 @@ export async function fetchFileViewURL(
   itemKey: string,
 ): Promise<string> {
   const prefix = type === 'user' ? `/users/${id}` : `/groups/${id}`;
-  const res = await fetch(`${prefix}/items/${itemKey}/file/view/url`, {
-    headers: authHeaders(),
-  });
+  const res = await authFetch(`${prefix}/items/${itemKey}/file/view/url`);
   if (res.status === 404) throw new Error('The file is not on the server.');
   if (res.status === 403) throw new Error("You don't have access to this file.");
   if (!res.ok) throw new Error(`Couldn't get the file (error ${res.status}).`);

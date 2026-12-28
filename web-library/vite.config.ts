@@ -13,6 +13,7 @@ export default defineConfig({
       '/users': 'http://localhost:8080',
       '/groups': 'http://localhost:8080',
       '/keys': 'http://localhost:8080',
+      '/admin.php': 'http://localhost:8080',
       '/library-auth.php': 'http://localhost:8080',
     }
   }
