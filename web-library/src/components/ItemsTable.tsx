@@ -10,6 +10,8 @@ interface Column {
   field: string;
   label: string;
   getValue: (item: ZoteroItem) => string;
+  // The API rejects sorting by this field, so its header isn't clickable.
+  unsortable?: boolean;
 }
 
 const ALL_COLUMNS: Column[] = [
@@ -22,10 +24,10 @@ const ALL_COLUMNS: Column[] = [
   { field: 'dateAdded', label: 'Date Added', getValue: (item) => item.data.dateAdded ? new Date(item.data.dateAdded).toLocaleDateString() : '' },
   { field: 'dateModified', label: 'Date Modified', getValue: (item) => item.data.dateModified ? new Date(item.data.dateModified).toLocaleDateString() : '' },
   { field: 'extra', label: 'Extra', getValue: (item) => item.data.extra || '' },
-  { field: 'DOI', label: 'DOI', getValue: (item) => item.data.DOI || '' },
-  { field: 'volume', label: 'Volume', getValue: (item) => item.data.volume || '' },
-  { field: 'issue', label: 'Issue', getValue: (item) => item.data.issue || '' },
-  { field: 'pages', label: 'Pages', getValue: (item) => item.data.pages || '' },
+  { field: 'DOI', label: 'DOI', getValue: (item) => item.data.DOI || '', unsortable: true },
+  { field: 'volume', label: 'Volume', getValue: (item) => item.data.volume || '', unsortable: true },
+  { field: 'issue', label: 'Issue', getValue: (item) => item.data.issue || '', unsortable: true },
+  { field: 'pages', label: 'Pages', getValue: (item) => item.data.pages || '', unsortable: true },
   { field: 'journalAbbreviation', label: 'Journal Abbr', getValue: (item) => item.data.journalAbbreviation || '' },
 ];
 
@@ -170,8 +172,8 @@ export default function ItemsTable({
               <th
                 key={col.field}
                 style={{ width: colWidth }}
-                className={sortField === col.field ? 'sorted' : ''}
-                onClick={() => onSort(col.field)}
+                className={col.unsortable ? 'unsortable' : sortField === col.field ? 'sorted' : ''}
+                onClick={col.unsortable ? undefined : () => onSort(col.field)}
               >
                 {col.label}
                 {sortField === col.field && (

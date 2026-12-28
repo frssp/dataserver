@@ -110,7 +110,8 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
       const params: Record<string, string> = {
         limit: String(pageSize),
         start: String((page - 1) * pageSize),
-        sort: sortField,
+        // The API has no 'year' sort; dates sort year-first, so 'date' is equivalent.
+        sort: sortField === 'year' ? 'date' : sortField,
         direction: sortDirection,
         itemType: ITEM_TYPE_FILTER,
       };
