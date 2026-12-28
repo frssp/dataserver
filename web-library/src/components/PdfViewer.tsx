@@ -126,7 +126,14 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
           data = new Uint8Array(await res.arrayBuffer());
         }
         if (cancelled) return;
-        const task = pdfjs.getDocument({ data });
+        const assets = `${import.meta.env.BASE_URL}pdfjs/`;
+        const task = pdfjs.getDocument({
+          data,
+          cMapUrl: `${assets}cmaps/`,
+          standardFontDataUrl: `${assets}standard_fonts/`,
+          wasmUrl: `${assets}wasm/`,
+          iccUrl: `${assets}iccs/`,
+        });
         loadingTask = task;
         const loaded = await task.promise;
         const all = await Promise.all(
