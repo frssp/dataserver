@@ -7,7 +7,8 @@ creates an attachment item, gets an upload authorization, uploads the file
 straight to the object store (Garage), registers the upload, downloads it
 again through the 302 redirect and compares the MD5. Also checks that a
 second attachment with the same file is deduplicated (`exists: 1`), and the
-`params=1` upload variant used by Web API clients.
+`params=1` upload variant used by Web API clients, and that a DRM-encrypted
+file is refused.
 
 Usage:
     python3 docker/test-file-sync.py <base_url> <library> <api_key>
@@ -15,7 +16,7 @@ Usage:
     python3 docker/test-file-sync.py http://192.168.1.10:8080/ groups/3 AbCdEf...
 
 <library> is a user ID (personal library) or groups/<groupID>.
-Creates three attachment items in that library and deletes them at the
+Creates four attachment items in that library and deletes them at the
 end. Standard library only.
 """
 import hashlib
@@ -177,6 +178,36 @@ def main():
         if st != 302 or st2 != 200 or hashlib.md5(data).hexdigest() != md5:
             fail("params=1 round trip failed")
         ok("uploaded, registered and downloaded with matching MD5")
+
+        # 5. DRM-encrypted file: refused after the upload, then before it
+        print("DRM-encrypted file")
+        body = b"\x9b DRMONE  This Document is encrypted" + os.urandom(64 * 1024)
+        md5 = hashlib.md5(body).hexdigest()
+        key4 = create_attachment()
+        keys.append(key4)
+        st, _, out = authorize(key4)
+        if st != 200:
+            fail(f"upload authorization: HTTP {st} {out[:300]!r}")
+        auth_res = json.loads(out)
+        payload = auth_res["prefix"].encode() + body + auth_res["suffix"].encode()
+        st, _, out = request("POST", auth_res["url"],
+                             {"Content-Type": auth_res["contentType"]}, payload)
+        if st != 201:
+            fail(f"upload to object store: HTTP {st} {out[:500]!r}")
+        st, _, out = request("POST", f"{lib}/items/{key4}/file",
+                             {**auth, "If-None-Match": "*",
+                              "Content-Type": "application/x-www-form-urlencoded"},
+                             urllib.parse.urlencode({"upload": auth_res["uploadKey"]}).encode())
+        if st != 400:
+            fail(f"register DRM file: expected 400, got HTTP {st} {out[:300]!r}")
+        ok("refused when registered (HTTP 400)")
+        st, _, out = request("GET", f"{lib}/items/{key4}/file", auth)
+        if st != 404:
+            fail(f"DRM file: expected no file on the item, got HTTP {st}")
+        st, _, out = authorize(key4)
+        if st != 400:
+            fail(f"DRM file again: expected 400, got HTTP {st} {out[:300]!r}")
+        ok("second attempt refused before the upload (HTTP 400)")
 
         print("\nPASS: file sync works end to end")
     finally:

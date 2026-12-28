@@ -517,6 +517,41 @@ class Zotero_Storage {
 	
 	
 	/**
+	 * First bytes of a file in S3 ('' for an empty or missing file)
+	 */
+	public static function getFileStart($hash, $length) {
+		try {
+			$result = Z_Core::$AWS->createS3()->getObject([
+				'Bucket' => Z_CONFIG::$S3_BUCKET,
+				'Key' => $hash,
+				'Range' => 'bytes=0-' . ($length - 1)
+			]);
+			return (string) $result['Body'];
+		}
+		catch (\Aws\S3\Exception\S3Exception $e) {
+			if (in_array($e->getAwsErrorCode(), ['NoSuchKey', 'InvalidRange'])) {
+				return '';
+			}
+			throw $e;
+		}
+	}
+	
+	
+	/**
+	 * Delete a file from S3 that was uploaded but not registered
+	 */
+	public static function deleteUnregisteredFile($hash) {
+		if (self::getFileByHash($hash, false) || self::getFileByHash($hash, true)) {
+			return;
+		}
+		Z_Core::$AWS->createS3()->deleteObject([
+			'Bucket' => Z_CONFIG::$S3_BUCKET,
+			'Key' => $hash
+		]);
+	}
+	
+	
+	/**
 	 * Get item-specific file info
 	 */
 	public static function getLocalFileItemInfo($item) {

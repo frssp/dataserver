@@ -14,7 +14,7 @@
 require_once(dirname(__DIR__) . "/include/config/config.inc.php");
 
 // Bump when client-plugin/ changes, so installed copies update themselves
-$version = '1.0.0';
+$version = '1.1.0';
 
 $apiURL = rtrim(Z_CONFIG::$API_BASE_URI, '/') . '/';
 $self = $apiURL . 'zotero-plugin.php';

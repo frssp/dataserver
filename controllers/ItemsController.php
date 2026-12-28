@@ -1003,6 +1003,16 @@ class ItemsController extends ApiController {
 					$this->e413("File would exceed quota ($requestedMB > $quota)");
 				}
 				
+				// Self-hosted: refuse DRM-encrypted files that were rejected before, or that
+				// were stored before the check existed (no upload follows for those)
+				$drm = Zotero_DRMFiles::isKnown($info->hash);
+				if (!$drm && Zotero_Storage::getFileByHash($info->hash, $info->zip)) {
+					$drm = Zotero_DRMFiles::detectStored($item, $info);
+				}
+				if ($drm) {
+					$this->rejectDRMFile($info, $drm);
+				}
+				
 				Zotero_DB::query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
 				Zotero_DB::beginTransaction();
 				
@@ -1156,6 +1166,7 @@ class ItemsController extends ApiController {
 							. "({$remoteInfo->size} != {$info->size}) "
 							. "for file {$info->hash}/{$info->filename}");
 					}
+					$this->checkUploadForDRM($item, $info, $uploadKey);
 				}
 				
 				// Set an automatic shared lock in getLocalFileInfo() to prevent
@@ -1210,6 +1221,7 @@ class ItemsController extends ApiController {
 				if (!isset($info->size)) {
 					throw new Exception("Size information not available");
 				}
+				$this->checkUploadForDRM($item, $info, $uploadKey);
 				
 				$info->mtime = $_POST['mtime'];
 				
@@ -1240,5 +1252,28 @@ class ItemsController extends ApiController {
 			throw new Exception("Invalid request", Z_ERROR_INVALID_INPUT);
 		}
 		exit;
+	}
+	
+	
+	/**
+	 * Self-hosted: discard an uploaded file that is DRM-encrypted instead of registering it
+	 */
+	private function checkUploadForDRM($item, $info, $uploadKey) {
+		$drm = Zotero_DRMFiles::detectStored($item, $info);
+		if (!$drm) {
+			return;
+		}
+		Zotero_Storage::markUploadAsCompleted($uploadKey);
+		Zotero_Storage::deleteUnregisteredFile($info->hash);
+		Zotero_DRMFiles::remember($info->hash, $drm);
+		$this->rejectDRMFile($info, $drm);
+	}
+	
+	
+	private function rejectDRMFile($info, $drm) {
+		error_log("Rejected DRM-encrypted file {$info->hash}/{$info->filename} "
+			. "($drm) from user {$this->userID}");
+		// 400 because the client treats 403 as lost group access and 413 as a full quota
+		$this->e400("File is encrypted by document security (DRM) software and can't be synced");
 	}
 }
