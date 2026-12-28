@@ -440,7 +440,13 @@ document.getElementById('form').addEventListener('submit', async function (e) {
 			body: JSON.stringify({ username: document.getElementById('u').value, password: document.getElementById('p').value })
 		});
 		const data = await res.json();
-		if (res.ok) { window.location.reload(); }
+		if (res.ok) {
+			// The web library and other pages remember the last signed-in user
+			// separately. Forget it, or they'd keep showing that user's library.
+			localStorage.removeItem('zotero_api_key');
+			localStorage.removeItem('zotero_user_info');
+			window.location.reload();
+		}
 		else { msg.textContent = data.error || 'Login failed'; msg.style.display = 'block'; }
 	} catch (err) { msg.textContent = 'Login failed'; msg.style.display = 'block'; }
 });

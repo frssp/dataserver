@@ -686,6 +686,11 @@ a.nav-user:hover { color: #c1302b; }
   color: var(--accent);
 }
 
+.items-table th.unsortable {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
 .sort-arrow {
   font-size: 10px;
 }
