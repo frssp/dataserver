@@ -87,4 +87,19 @@ for bucket in "$ZOTERO_S3_BUCKET" "$ZOTERO_S3_BUCKET_FULLTEXT"; do
 	fi
 	garage bucket allow --read --write --owner "$bucket" --key "$ZOTERO_S3_ACCESS_KEY" >/dev/null
 done
+# Let the web library's PDF viewer read files from its signed URLs (CORS).
+# Needs php-fpm running with a config.inc.php that has the S3 settings.
+PHP_CONTAINER="${PHP_CONTAINER:-}"
+if [ -n "$PHP_CONTAINER" ]; then
+	php_cli() { docker exec "$PHP_CONTAINER" php "$@"; }
+else
+	php_cli() { docker compose exec -T php-fpm php "$@"; }
+fi
+if ! php_cli admin/storage_cors 2>/dev/null; then
+	# Usual on first setup: config.inc.php doesn't have the S3 settings yet
+	echo "NOTE: CORS not set yet. After regenerating config.inc.php, run:"
+	echo "      docker compose exec php-fpm php admin/storage_cors"
+	echo "      (lets the web library show PDFs)"
+fi
+
 echo "Done. Buckets '$ZOTERO_S3_BUCKET' and '$ZOTERO_S3_BUCKET_FULLTEXT' are writable with key $ZOTERO_S3_ACCESS_KEY."

@@ -1,0 +1,44 @@
+#!/usr/bin/php
+<?php
+//
+// Allow browsers to read stored files with GET/HEAD from any origin (CORS),
+// so the web library's PDF viewer can load a PDF from its signed URL.
+//
+// Usage: storage_cors [--show]
+//
+// Signed URLs already grant access to whoever holds them, so allowing every
+// origin to read them exposes nothing new. Uploads (POST) are not allowed
+// cross-origin; the Zotero client doesn't need CORS. Safe to re-run.
+//
+chdir(__DIR__);
+set_include_path("../include");
+require("header.inc.php");
+
+if (empty(Z_CONFIG::$S3_BUCKET)) {
+	fwrite(STDERR, "File storage is not configured\n");
+	exit(1);
+}
+
+$s3 = Z_Core::$AWS->createS3();
+$bucket = Z_CONFIG::$S3_BUCKET;
+
+if (($argv[1] ?? '') != '--show') {
+	$s3->putBucketCors([
+		'Bucket' => $bucket,
+		'CORSConfiguration' => [
+			'CORSRules' => [[
+				'AllowedOrigins' => ['*'],
+				'AllowedMethods' => ['GET', 'HEAD'],
+				'AllowedHeaders' => ['*'],
+				'ExposeHeaders' => ['Content-Length', 'Content-Range', 'Accept-Ranges', 'ETag'],
+				'MaxAgeSeconds' => 3600,
+			]],
+		],
+	]);
+}
+
+$rules = $s3->getBucketCors(['Bucket' => $bucket])['CORSRules'];
+foreach ($rules as $rule) {
+	echo "Bucket '$bucket' CORS: " . implode(',', $rule['AllowedMethods'])
+		. " from " . implode(',', $rule['AllowedOrigins']) . "\n";
+}

@@ -182,3 +182,22 @@ export function attachmentFileURL(type: 'user' | 'group', id: number, itemKey: s
   const apiKey = getApiKey();
   return `${prefix}/items/${itemKey}/file${apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''}`;
 }
+
+// Short-lived signed URL for an attachment's stored file, fetched with the key
+// in a header (unlike attachmentFileURL). /file/view/url answers with the URL
+// as plain text. Used by the in-app PDF viewer, which then downloads the file
+// itself; that needs CORS on the bucket (admin/storage_cors).
+export async function fetchFileViewURL(
+  type: 'user' | 'group',
+  id: number,
+  itemKey: string,
+): Promise<string> {
+  const prefix = type === 'user' ? `/users/${id}` : `/groups/${id}`;
+  const res = await fetch(`${prefix}/items/${itemKey}/file/view/url`, {
+    headers: authHeaders(),
+  });
+  if (res.status === 404) throw new Error('The file is not on the server.');
+  if (res.status === 403) throw new Error("You don't have access to this file.");
+  if (!res.ok) throw new Error(`Couldn't get the file (error ${res.status}).`);
+  return (await res.text()).trim();
+}

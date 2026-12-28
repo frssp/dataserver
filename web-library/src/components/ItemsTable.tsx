@@ -50,6 +50,7 @@ interface Props {
   onSelectItem: (item: ZoteroItem) => void;
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
+  onOpenPdf?: (attachment: ZoteroItem) => void;
   loading: boolean;
 }
 
@@ -65,6 +66,7 @@ export default function ItemsTable({
   onSelectItem,
   onSort,
   onPageChange,
+  onOpenPdf,
   loading,
 }: Props) {
   const [visibleFields, setVisibleFields] = useState<string[]>(() => {
@@ -110,6 +112,10 @@ export default function ItemsTable({
 
   const openFile = (item: ZoteroItem) => {
     if (!hasStoredFile(item)) return;
+    if (onOpenPdf && item.data.contentType === 'application/pdf') {
+      onOpenPdf(item);
+      return;
+    }
     window.open(attachmentFileURL(library.type, library.id, item.key), '_blank', 'noopener,noreferrer');
   };
 
