@@ -1005,10 +1005,10 @@ class ItemsController extends ApiController {
 				
 				// Self-hosted: a DRM-encrypted file stored before the check existed
 				if (Zotero_Storage::getFileByHash($info->hash, $info->zip)
-						&& $this->discardDRMFile($item, $info)) {
+						&& ($version = $this->discardDRMFile($item, $info))) {
 					$this->queryParams['format'] = null;
 					header('Content-Type: application/json');
-					$this->libraryVersion = $item->version;
+					$this->libraryVersion = $version;
 					echo json_encode(array('exists' => 1));
 					$this->end();
 				}
@@ -1166,9 +1166,9 @@ class ItemsController extends ApiController {
 							. "({$remoteInfo->size} != {$info->size}) "
 							. "for file {$info->hash}/{$info->filename}");
 					}
-					if ($this->discardDRMFile($item, $info, $uploadKey)) {
+					if ($version = $this->discardDRMFile($item, $info, $uploadKey)) {
 						header("HTTP/1.1 204 No Content");
-						header("Last-Modified-Version: " . $item->version);
+						header("Last-Modified-Version: " . $version);
 						exit;
 					}
 				}
@@ -1228,9 +1228,9 @@ class ItemsController extends ApiController {
 				
 				$info->mtime = $_POST['mtime'];
 				
-				if ($this->discardDRMFile($item, $info, $uploadKey)) {
+				if ($version = $this->discardDRMFile($item, $info, $uploadKey)) {
 					header("HTTP/1.1 204 No Content");
-					header("Last-Modified-Version: " . $item->version);
+					header("Last-Modified-Version: " . $version);
 					exit;
 				}
 				
@@ -1269,20 +1269,37 @@ class ItemsController extends ApiController {
 	 * its hash and time on the item so that the client considers it synced and doesn't retry.
 	 * Other clients get a 404 for the file, as for any attachment without one.
 	 *
-	 * @return {Boolean} - True if the file was DRM-encrypted
+	 * The attachment is also moved to the trash, from which users can restore it, unless the
+	 * item has an earlier normal file or the file only looks like DRM.
+	 *
+	 * @return {Integer|false} - Item version to give the client, or false if not DRM-encrypted
 	 */
 	private function discardDRMFile($item, $info, $uploadKey = false) {
 		$drm = Zotero_DRMFiles::detectStored($item, $info);
 		if (!$drm) {
 			return false;
 		}
+		$trash = $drm != 'unknown' && !Zotero_Storage::getLocalFileItemInfo($item);
 		error_log("Discarded DRM-encrypted file {$info->hash}/{$info->filename} ($drm) "
-			. "from user {$this->userID} for item {$item->libraryID}/{$item->key}");
+			. "from user {$this->userID} for item {$item->libraryID}/{$item->key}"
+			. ($trash ? ", moved to trash" : ""));
+		
 		Zotero_Storage::updateFileItemInfo($item, false, $info);
+		$version = $item->version;
+		if ($trash) {
+			// In a separate transaction to get a later version than the one returned, so that
+			// the client that uploaded the file downloads this change on its next sync
+			Zotero_DB::beginTransaction();
+			Zotero_Libraries::updateVersionAndTimestamp($item->libraryID);
+			$item->deleted = true;
+			$item->save($this->userID);
+			Zotero_DB::commit();
+		}
+		
 		if ($uploadKey) {
 			Zotero_Storage::markUploadAsCompleted($uploadKey);
 			Zotero_Storage::deleteUnregisteredFile($info->hash);
 		}
-		return true;
+		return $version;
 	}
 }

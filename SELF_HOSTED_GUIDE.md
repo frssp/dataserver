@@ -691,19 +691,23 @@ files in My Library using Zotero* (and the same for group libraries).
   `docker compose exec php-fpm php admin/storage_cors`. If the viewer says it
   can't read the file, this is the fix. The browser must reach
   `ZOTERO_S3_PUBLIC_ENDPOINT`, as the Zotero app does.
-- **DRM-encrypted files** (corporate document security such as Fasoo, NASCA,
+- **DRM-encrypted files** (corporate document security: Fasoo, NASCA,
   SoftCamp, MarkAny) are not kept, because they open only on PCs with the DRM
-  agent. The server recognizes these products' headers in any file, and also
-  `.pdf` and Office files whose contents aren't in their own format (rules:
-  `model/DRMFiles.inc.php`). PDFs with an ordinary password or print/copy
-  limits sync as usual. Nothing to install or set on the clients.
+  agent. PDFs with an ordinary password or print/copy limits sync as usual.
+  Nothing to install or set on the clients. Rules: `model/DRMFiles.inc.php`.
   - Uploads go straight to Garage, so the server checks a file when the client
-    registers it, then deletes it. Zotero shows **no error and no message**:
-    the file stays on the computer it was added on, and other computers and the
-    web library show the attachment without a file. After the DRM is removed,
-    the changed file uploads on the next sync.
-  - If a normal file is replaced by a DRM-encrypted version, the server keeps
-    the last normal version.
+    registers it, deletes it, and moves the attachment to the **trash**. The
+    user's Zotero shows no error; the attachment moves to its trash on the
+    next sync, and the reference entry stays.
+  - Users can restore it from the trash. It then stays on that computer without
+    being uploaded. Zotero empties the trash of My Library after 30 days by
+    default (hidden pref `extensions.zotero.trashAutoEmptyDays`), which deletes
+    the file and its annotations. Group trashes aren't emptied automatically.
+  - If a normal file is replaced by a DRM-encrypted version, the attachment is
+    not trashed and the server keeps the last normal version.
+  - A `.pdf` or Office file that isn't in its own format but has no known DRM
+    header may just be damaged, so it is not kept on the server but not trashed
+    either. The log shows it as `(unknown)`.
   - To see what was discarded:
     `docker compose logs php-fpm | grep "Discarded DRM"`.
   - Not covered: DRM files stored before this check, and attachments uploaded

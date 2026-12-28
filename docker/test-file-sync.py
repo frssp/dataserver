@@ -8,7 +8,7 @@ straight to the object store (Garage), registers the upload, downloads it
 again through the 302 redirect and compares the MD5. Also checks that a
 second attachment with the same file is deduplicated (`exists: 1`), and the
 `params=1` upload variant used by Web API clients, and that a DRM-encrypted
-file is accepted without an error but not kept.
+file is accepted without an error, but not kept and moved to the trash.
 
 Usage:
     python3 docker/test-file-sync.py <base_url> <library> <api_key>
@@ -200,6 +200,10 @@ def main():
         if st != 404:
             fail(f"DRM file: expected no stored file (404), got HTTP {st}")
         ok("file was not kept (HTTP 404)")
+        st, _, out = request("GET", f"{lib}/items/{key4}", auth)
+        if st != 200 or not json.loads(out)["data"].get("deleted"):
+            fail(f"DRM file: attachment is not in the trash: HTTP {st} {out[:300]!r}")
+        ok("attachment moved to the trash")
 
         print("\nPASS: file sync works end to end")
     finally:

@@ -5,7 +5,8 @@
  *
  * Clients upload straight to the object store, so the server can look at a file
  * only after the upload, when the client registers it. It then answers as if the
- * file was saved, but doesn't keep it (see ItemsController): any error would
+ * file was saved, but doesn't keep it, and moves the attachment to the trash if
+ * the DRM product is known (see ItemsController). Any error would
  * show up in Zotero as a generic failure on every sync, and Zotero 11 stops
  * uploading after 5 failures in a row.
  */
@@ -24,9 +25,18 @@ class Zotero_DRMFiles {
 	 * Name of the DRM product that encrypted a file, 'unknown' if a PDF or Office
 	 * file isn't in its own format, or false if the file looks normal
 	 *
+	 * Only a named product is certain. An 'unknown' file can also be a damaged one.
+	 *
 	 * @param string $head - First HEAD_LENGTH bytes of the file
 	 */
 	public static function detect($head, $filename, $contentType = '') {
+		// Encrypted contents are binary. Text can mention a product, and a web page
+		// saved as .pdf is broken but not DRM.
+		if (!preg_match('/[\x00-\x08\x0E-\x1A\x1C-\x1F]/', $head)
+				|| preg_match('/^(\xFF\xFE|\xFE\xFF)/', $head)) {
+			return false;
+		}
+		
 		$start = substr($head, 0, 64);
 		foreach (self::$signatures as $signature => $product) {
 			if (strpos($start, $signature) !== false) {
@@ -34,22 +44,22 @@ class Zotero_DRMFiles {
 			}
 		}
 		
-		// Other products: the original format is gone and the contents are binary.
-		// Text is left alone, since a web page saved as .pdf is broken but not DRM.
+		// Other products: the original format is gone
 		$ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 		if ($ext == 'pdf' || $contentType == 'application/pdf') {
 			// PDF readers accept a header anywhere in the first 1024 bytes
 			$valid = strpos(substr($head, 0, 1024), '%PDF-') !== false;
 		}
 		else if (in_array($ext, ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'])) {
-			$valid = strpos($head, "PK\x03\x04") === 0 || strpos($head, "\xD0\xCF\x11\xE0") === 0;
+			// ZIP, OLE, or Word and Excel formats from before OLE
+			$valid = preg_match(
+				'/^(PK\x03\x04|\xD0\xCF\x11\xE0|\xDB\xA5|\x31\xBE|\x09[\x00\x02\x04\x08])/', $head
+			);
 		}
 		else {
 			return false;
 		}
-		$binary = preg_match('/[\x00-\x08\x0E-\x1A\x1C-\x1F]/', $head)
-			&& !preg_match('/^(\xFF\xFE|\xFE\xFF)/', $head);
-		return !$valid && $binary ? 'unknown' : false;
+		return $valid ? false : 'unknown';
 	}
 	
 	/**
