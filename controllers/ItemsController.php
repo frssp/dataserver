@@ -1003,14 +1003,14 @@ class ItemsController extends ApiController {
 					$this->e413("File would exceed quota ($requestedMB > $quota)");
 				}
 				
-				// Self-hosted: refuse DRM-encrypted files that were rejected before, or that
-				// were stored before the check existed (no upload follows for those)
-				$drm = Zotero_DRMFiles::isKnown($info->hash);
-				if (!$drm && Zotero_Storage::getFileByHash($info->hash, $info->zip)) {
-					$drm = Zotero_DRMFiles::detectStored($item, $info);
-				}
-				if ($drm) {
-					$this->rejectDRMFile($info, $drm);
+				// Self-hosted: a DRM-encrypted file stored before the check existed
+				if (Zotero_Storage::getFileByHash($info->hash, $info->zip)
+						&& $this->discardDRMFile($item, $info)) {
+					$this->queryParams['format'] = null;
+					header('Content-Type: application/json');
+					$this->libraryVersion = $item->version;
+					echo json_encode(array('exists' => 1));
+					$this->end();
 				}
 				
 				Zotero_DB::query("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE");
@@ -1166,7 +1166,11 @@ class ItemsController extends ApiController {
 							. "({$remoteInfo->size} != {$info->size}) "
 							. "for file {$info->hash}/{$info->filename}");
 					}
-					$this->checkUploadForDRM($item, $info, $uploadKey);
+					if ($this->discardDRMFile($item, $info, $uploadKey)) {
+						header("HTTP/1.1 204 No Content");
+						header("Last-Modified-Version: " . $item->version);
+						exit;
+					}
 				}
 				
 				// Set an automatic shared lock in getLocalFileInfo() to prevent
@@ -1221,9 +1225,14 @@ class ItemsController extends ApiController {
 				if (!isset($info->size)) {
 					throw new Exception("Size information not available");
 				}
-				$this->checkUploadForDRM($item, $info, $uploadKey);
 				
 				$info->mtime = $_POST['mtime'];
+				
+				if ($this->discardDRMFile($item, $info, $uploadKey)) {
+					header("HTTP/1.1 204 No Content");
+					header("Last-Modified-Version: " . $item->version);
+					exit;
+				}
 				
 				// Set an automatic shared lock in getLocalFileInfo() to prevent
 				// two simultaneous transactions from adding a file
@@ -1256,24 +1265,24 @@ class ItemsController extends ApiController {
 	
 	
 	/**
-	 * Self-hosted: discard an uploaded file that is DRM-encrypted instead of registering it
+	 * Self-hosted: if a file in the object store is DRM-encrypted, don't keep it, but record
+	 * its hash and time on the item so that the client considers it synced and doesn't retry.
+	 * Other clients get a 404 for the file, as for any attachment without one.
+	 *
+	 * @return {Boolean} - True if the file was DRM-encrypted
 	 */
-	private function checkUploadForDRM($item, $info, $uploadKey) {
+	private function discardDRMFile($item, $info, $uploadKey = false) {
 		$drm = Zotero_DRMFiles::detectStored($item, $info);
 		if (!$drm) {
-			return;
+			return false;
 		}
-		Zotero_Storage::markUploadAsCompleted($uploadKey);
-		Zotero_Storage::deleteUnregisteredFile($info->hash);
-		Zotero_DRMFiles::remember($info->hash, $drm);
-		$this->rejectDRMFile($info, $drm);
-	}
-	
-	
-	private function rejectDRMFile($info, $drm) {
-		error_log("Rejected DRM-encrypted file {$info->hash}/{$info->filename} "
-			. "($drm) from user {$this->userID}");
-		// 400 because the client treats 403 as lost group access and 413 as a full quota
-		$this->e400("File is encrypted by document security (DRM) software and can't be synced");
+		error_log("Discarded DRM-encrypted file {$info->hash}/{$info->filename} ($drm) "
+			. "from user {$this->userID} for item {$item->libraryID}/{$item->key}");
+		Zotero_Storage::updateFileItemInfo($item, false, $info);
+		if ($uploadKey) {
+			Zotero_Storage::markUploadAsCompleted($uploadKey);
+			Zotero_Storage::deleteUnregisteredFile($info->hash);
+		}
+		return true;
 	}
 }

@@ -8,7 +8,7 @@ straight to the object store (Garage), registers the upload, downloads it
 again through the 302 redirect and compares the MD5. Also checks that a
 second attachment with the same file is deduplicated (`exists: 1`), and the
 `params=1` upload variant used by Web API clients, and that a DRM-encrypted
-file is refused.
+file is accepted without an error but not kept.
 
 Usage:
     python3 docker/test-file-sync.py <base_url> <library> <api_key>
@@ -179,7 +179,7 @@ def main():
             fail("params=1 round trip failed")
         ok("uploaded, registered and downloaded with matching MD5")
 
-        # 5. DRM-encrypted file: refused after the upload, then before it
+        # 5. DRM-encrypted file: the client sees success, but the file isn't kept
         print("DRM-encrypted file")
         body = b"\x9b DRMONE  This Document is encrypted" + os.urandom(64 * 1024)
         md5 = hashlib.md5(body).hexdigest()
@@ -194,20 +194,12 @@ def main():
                              {"Content-Type": auth_res["contentType"]}, payload)
         if st != 201:
             fail(f"upload to object store: HTTP {st} {out[:500]!r}")
-        st, _, out = request("POST", f"{lib}/items/{key4}/file",
-                             {**auth, "If-None-Match": "*",
-                              "Content-Type": "application/x-www-form-urlencoded"},
-                             urllib.parse.urlencode({"upload": auth_res["uploadKey"]}).encode())
-        if st != 400:
-            fail(f"register DRM file: expected 400, got HTTP {st} {out[:300]!r}")
-        ok("refused when registered (HTTP 400)")
+        register(key4, auth_res["uploadKey"])
+        ok("upload accepted without an error (HTTP 204)")
         st, _, out = request("GET", f"{lib}/items/{key4}/file", auth)
         if st != 404:
-            fail(f"DRM file: expected no file on the item, got HTTP {st}")
-        st, _, out = authorize(key4)
-        if st != 400:
-            fail(f"DRM file again: expected 400, got HTTP {st} {out[:300]!r}")
-        ok("second attempt refused before the upload (HTTP 400)")
+            fail(f"DRM file: expected no stored file (404), got HTTP {st}")
+        ok("file was not kept (HTTP 404)")
 
         print("\nPASS: file sync works end to end")
     finally:

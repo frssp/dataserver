@@ -4,13 +4,12 @@
  * software out of file sync. Such files open only on PCs with the DRM agent.
  *
  * Clients upload straight to the object store, so the server can look at a file
- * only after the upload, when the client registers it. The Zotero plugin
- * (client-plugin/bootstrap.js) applies the same rules before uploading: keep
- * the two in sync, and bump RULES_VERSION when they change.
+ * only after the upload, when the client registers it. It then answers as if the
+ * file was saved, but doesn't keep it (see ItemsController): any error would
+ * show up in Zotero as a generic failure on every sync, and Zotero 11 stops
+ * uploading after 5 failures in a row.
  */
 class Zotero_DRMFiles {
-	// Part of the cache key, so files rejected under older rules are checked again
-	const RULES_VERSION = 1;
 	const HEAD_LENGTH = 4096;
 	
 	// Text near the start of files encrypted by known products
@@ -56,8 +55,7 @@ class Zotero_DRMFiles {
 	/**
 	 * Check a file that is already in the object store
 	 *
-	 * ZIP uploads (attachments with several files) aren't unpacked. The plugin
-	 * checks those before they are zipped.
+	 * ZIP uploads (web snapshots, attachments with several files) aren't unpacked.
 	 */
 	public static function detectStored($item, Zotero_StorageFileInfo $info) {
 		if ($info->zip) {
@@ -65,19 +63,5 @@ class Zotero_DRMFiles {
 		}
 		$head = Zotero_Storage::getFileStart($info->hash, self::HEAD_LENGTH);
 		return self::detect($head, $info->filename, $item->attachmentMIMEType);
-	}
-	
-	// Remember rejected files, so that a client that keeps retrying is refused
-	// before it uploads the whole file again
-	public static function isKnown($hash) {
-		return Z_Core::$MC->get(self::cacheKey($hash));
-	}
-	
-	public static function remember($hash, $product) {
-		Z_Core::$MC->set(self::cacheKey($hash), $product, 86400 * 30);
-	}
-	
-	private static function cacheKey($hash) {
-		return "drmFile_" . self::RULES_VERSION . "_" . $hash;
 	}
 }

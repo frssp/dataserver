@@ -591,6 +591,11 @@ class Zotero_Storage {
 	}
 	
 	
+	/**
+	 * @param {Integer|false} $storageFileID - Self-hosted: false to record the client's
+	 *     file hash and time on the item without attaching a stored file. A file the item
+	 *     already had stays attached.
+	 */
 	public static function updateFileItemInfo($item, $storageFileID, Zotero_StorageFileInfo $info) {
 		if (!$item->isStoredFileAttachment()) {
 			throw new Exception("Cannot add storage file for linked file/URL");
@@ -602,8 +607,15 @@ class Zotero_Storage {
 		// written to the shard yet. A storageFileLibraries row without a
 		// storageFileItems row is harmless, but the reverse could cause incorrect
 		// purging of in-use files.
-		self::addFileLibraryReference($storageFileID, $item->libraryID);
-		self::updateLastAdded($storageFileID);
+		if ($storageFileID) {
+			self::addFileLibraryReference($storageFileID, $item->libraryID);
+			self::updateLastAdded($storageFileID);
+			$mtime = $info->mtime;
+			$size = $info->size;
+		}
+		else {
+			$keptFile = self::getLocalFileItemInfo($item);
+		}
 
 		Zotero_Libraries::updateVersionAndTimestamp($item->libraryID);
 		
@@ -624,6 +636,18 @@ class Zotero_Storage {
 		}
 		$item->save();
 		
+		if (!$storageFileID) {
+			if (!$keptFile) {
+				Zotero_DB::commit();
+				return;
+			}
+			// Saving a new hash detached the existing file, so attach it again
+			$storageFileID = $keptFile['storageFileID'];
+			$mtime = $keptFile['mtime'];
+			$size = $keptFile['size'];
+			self::addFileLibraryReference($storageFileID, $item->libraryID);
+		}
+		
 		// Note: We set the size on the shard so that usage queries are instantaneous
 		$sql = "INSERT INTO storageFileItems (storageFileID, itemID, mtime, size) VALUES (?,?,?,?) AS new
 				ON DUPLICATE KEY UPDATE storageFileID=new.storageFileID, mtime=new.mtime, size=new.size";
@@ -632,8 +656,8 @@ class Zotero_Storage {
 			[
 				$storageFileID,
 				$item->id,
-				$info->mtime,
-				$info->size
+				$mtime,
+				$size
 			],
 			Zotero_Shards::getByLibraryID($item->libraryID)
 		);

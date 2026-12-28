@@ -692,23 +692,23 @@ files in My Library using Zotero* (and the same for group libraries).
   can't read the file, this is the fix. The browser must reach
   `ZOTERO_S3_PUBLIC_ENDPOINT`, as the Zotero app does.
 - **DRM-encrypted files** (corporate document security such as Fasoo, NASCA,
-  SoftCamp, MarkAny) are not synced, because they open only on PCs with the
-  DRM agent. The server recognizes these products' headers in any file, and
-  also refuses `.pdf` and Office files whose contents aren't in their own
-  format (rules: `model/DRMFiles.inc.php`). PDFs with an ordinary password or
-  print/copy limits sync as usual.
+  SoftCamp, MarkAny) are not kept, because they open only on PCs with the DRM
+  agent. The server recognizes these products' headers in any file, and also
+  `.pdf` and Office files whose contents aren't in their own format (rules:
+  `model/DRMFiles.inc.php`). PDFs with an ordinary password or print/copy
+  limits sync as usual. Nothing to install or set on the clients.
   - Uploads go straight to Garage, so the server checks a file when the client
-    registers it, then deletes it. Rejections are logged as
-    `Rejected DRM-encrypted file` (`docker compose logs php-fpm`).
-  - The server's Zotero plugin (1.1.0 or later) skips these files before the
-    upload and names them in a popup. Without it, Zotero shows a generic file
-    sync error on every sync, and Zotero 11 stops uploading a library's other
-    files after 5 failures in a row. On an http-only server, users have to
-    download and install the plugin again to get the new version.
-  - Not covered: DRM files stored before this check stay on the server, and
-    without the plugin, a DRM file in an attachment folder with several files
-    (uploaded as a ZIP). If the DRM agent decrypts files for Zotero itself,
-    Zotero uploads the decrypted contents, which look like any normal file.
+    registers it, then deletes it. Zotero shows **no error and no message**:
+    the file stays on the computer it was added on, and other computers and the
+    web library show the attachment without a file. After the DRM is removed,
+    the changed file uploads on the next sync.
+  - If a normal file is replaced by a DRM-encrypted version, the server keeps
+    the last normal version.
+  - To see what was discarded:
+    `docker compose logs php-fpm | grep "Discarded DRM"`.
+  - Not covered: DRM files stored before this check, and attachments uploaded
+    as a ZIP (several files in one attachment). If the DRM agent decrypts files
+    for Zotero itself, the upload looks like any normal file.
 - **Backups**: `docker/backup.sh` includes the Garage volumes (§10).
 - **HTTPS**: if you put the S3 port behind a TLS reverse proxy, keep the
   `Host` header unchanged (download URLs are signed for it) and set
