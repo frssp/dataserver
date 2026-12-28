@@ -88,7 +88,7 @@
 
   if (loggedIn) {
     left =
-      link('/library/', 'Web Library', 'web-library') +
+      link(isAdmin ? '/library/?admin=1' : '/library/', 'Web Library', 'web-library') +
       groupsMenu +
       link('/account.php', 'Account', 'account') +
       link('/manual.html', 'User Guide', 'guide');

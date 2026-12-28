@@ -90,6 +90,7 @@ interface Props {
   collections: ZoteroCollection[];
   library: LibraryContext;
   userInfo?: UserInfo;
+  userLibraryName: string;
   libraryItemCount?: number | null;
   publicMode?: boolean;
   selectedCollection: string | null;
@@ -192,6 +193,7 @@ export default function CollectionTree({
   collections,
   library,
   userInfo,
+  userLibraryName,
   libraryItemCount,
   publicMode,
   selectedCollection,
@@ -248,13 +250,13 @@ export default function CollectionTree({
       <div
         className={`tree-item library-root ${library.type === 'user' && !selectedCollection ? 'selected' : ''}`}
         onClick={() => {
-          onChangeLibrary({ type: 'user', id: userInfo.userID, name: 'My Library' });
+          onChangeLibrary({ type: 'user', id: userInfo.userID, name: userLibraryName });
           onSelectCollection(null);
         }}
       >
         <span className="tree-toggle" />
         <span className="tree-icon"><LibraryIcon /></span>
-        <span className="tree-name">My Library</span>
+        <span className="tree-name">{userLibraryName}</span>
         {libraryItemCount != null && <span className="tree-count">{libraryItemCount.toLocaleString()}</span>}
         <DotsButton onClick={(e) => { e.stopPropagation(); handleExportClick('user', userInfo.userID, null, e); }} />
       </div>

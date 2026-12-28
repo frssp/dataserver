@@ -101,6 +101,17 @@ function createUserAccount($username, $password, $email, $keyName = 'Web Library
 	return ['userID' => (int)$userID, 'libraryID' => (int)$libraryID, 'apiKey' => $key];
 }
 
+// Groups a user belongs to, in the shape the web library expects
+function userGroups($userID) {
+	return Zotero_DB::query(
+		"SELECT g.groupID, g.name, g.type, g.libraryID
+		 FROM zotero_master.groupUsers gu
+		 JOIN zotero_master.groups g ON gu.groupID=g.groupID
+		 WHERE gu.userID=?
+		 ORDER BY g.name", [$userID]
+	) ?: [];
+}
+
 // CSRF protection for state-changing actions: require POST plus a custom
 // header. Cross-origin forms/<img> tags can't send custom headers, and a
 // cross-origin fetch with one triggers a CORS preflight that fails.

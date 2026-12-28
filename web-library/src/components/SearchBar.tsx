@@ -1,23 +1,24 @@
 import { useState } from 'react';
 
 interface Props {
-  onSearch: (query: string) => void;
+  onSearch?: (query: string) => void; // no search box without it
   username?: string;
   onLogout?: () => void;
   publicMode?: boolean;
+  adminMode?: boolean;
 }
 
-export default function SearchBar({ onSearch, username, onLogout, publicMode }: Props) {
+export default function SearchBar({ onSearch, username, onLogout, publicMode, adminMode }: Props) {
   const [query, setQuery] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSearch(query);
+    onSearch?.(query);
   };
 
   const handleClear = () => {
     setQuery('');
-    onSearch('');
+    onSearch?.('');
   };
 
   return (
@@ -27,12 +28,12 @@ export default function SearchBar({ onSearch, username, onLogout, publicMode }: 
         <span className="rest">otero</span>
       </a>
       <div className="nav-links">
-        <a href="/library/" className="active">Web Library</a>
+        <a href={adminMode ? '/library/?admin=1' : '/library/'} className="active">Web Library</a>
         <a href="/groups.php">Groups</a>
-        {!publicMode && <a href="/account.php">Account</a>}
+        {!publicMode && !adminMode && <a href="/account.php">Account</a>}
         <a href="/manual.html">User Guide</a>
       </div>
-      <form className="nav-search" onSubmit={handleSubmit}>
+      {onSearch && <form className="nav-search" onSubmit={handleSubmit}>
         <input
           type="text"
           placeholder="Title, Creator, Year"
@@ -44,14 +45,14 @@ export default function SearchBar({ onSearch, username, onLogout, publicMode }: 
             &times;
           </button>
         )}
-      </form>
+      </form>}
       <div className="nav-right">
         {publicMode ? (
           <a href="/library/" className="nav-admin">Sign in</a>
         ) : (
           <>
-            <a href="/admin.php" className="nav-admin">Admin</a>
-            <span className="nav-user">{username}</span>
+            <a href="/admin.php" className="nav-admin">{adminMode ? 'Admin Panel' : 'Admin'}</a>
+            <span className="nav-user">{adminMode ? 'Admin' : username}</span>
             <button className="nav-logout" onClick={onLogout}>Log Out</button>
           </>
         )}

@@ -37,18 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['action'] ?? '') === 'me') {
 	$userID = (int) $row['userID'];
 	$username = Zotero_Users::getUsername($userID, true);
 
-	$groups = Zotero_DB::query(
-		"SELECT g.groupID, g.name, g.type, g.libraryID
-		 FROM zotero_master.groupUsers gu
-		 JOIN zotero_master.groups g ON gu.groupID=g.groupID
-		 WHERE gu.userID=?
-		 ORDER BY g.name", [$userID]
-	);
-
 	jsonResponse([
 		'userID'   => $userID,
 		'username' => $username,
-		'groups'   => $groups ?: []
+		'groups'   => userGroups($userID)
 	]);
 }
 

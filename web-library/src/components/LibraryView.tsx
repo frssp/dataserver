@@ -12,6 +12,8 @@ interface Props {
   userInfo?: UserInfo;
   onLogout?: () => void;
   publicGroup?: { id: number; name: string };
+  // An admin is viewing userInfo's library read-only
+  adminView?: boolean;
 }
 
 const PAGE_SIZE_OPTIONS = [50, 100, 200];
@@ -30,8 +32,9 @@ const DEFAULT_PAGE_SIZE = 50;
 // them.
 const ITEM_TYPE_FILTER = '-attachment || note || annotation';
 
-export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) {
+export default function LibraryView({ userInfo, onLogout, publicGroup, adminView }: Props) {
   const publicMode = !!publicGroup;
+  const userLibraryName = adminView ? `${userInfo!.username}’s Library` : 'My Library';
   // "?view=groups" (from the Group Library nav item) starts focused on the
   // user's first group library instead of My Library.
   const wantGroups =
@@ -42,7 +45,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
       ? { type: 'group', id: publicGroup.id, name: publicGroup.name }
       : wantGroups && firstGroup
         ? { type: 'group', id: firstGroup.groupID, name: firstGroup.name }
-        : { type: 'user', id: userInfo!.userID, name: 'My Library' },
+        : { type: 'user', id: userInfo!.userID, name: userLibraryName },
   );
 
   const [collections, setCollections] = useState<ZoteroCollection[]>([]);
@@ -194,7 +197,13 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
 
   return (
     <div className="library-view">
-      <SearchBar onSearch={handleSearch} username={userInfo?.username} onLogout={onLogout} publicMode={publicMode} />
+      <SearchBar onSearch={handleSearch} username={userInfo?.username} onLogout={onLogout} publicMode={publicMode} adminMode={adminView} />
+      {adminView && (
+        <div className="admin-view-bar">
+          <span>Viewing <strong>{userInfo!.username}</strong>’s library as admin (read-only)</span>
+          <a href="/library/?admin=1">Switch user</a>
+        </div>
+      )}
       {accessDenied ? (
         <div className="access-denied">
           <h2>This group library is private</h2>
@@ -207,6 +216,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup }: Props) 
             collections={collections}
             library={library}
             userInfo={userInfo}
+            userLibraryName={userLibraryName}
             libraryItemCount={libraryItemCount}
             publicMode={publicMode}
             selectedCollection={selectedCollection}
