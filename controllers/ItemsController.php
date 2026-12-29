@@ -1271,7 +1271,7 @@ class ItemsController extends ApiController {
 	 *
 	 * If the item has an earlier normal file, that one stays, and for a PDF the client is made
 	 * to download it over its encrypted copy. Otherwise the attachment is moved to the trash,
-	 * from which users can restore it. Neither is done if the file only looks like DRM.
+	 * from which users can restore it, unless the file only looks like DRM.
 	 *
 	 * @return {Integer|false} - Item version to give the client, or false if not DRM-encrypted
 	 */
@@ -1282,7 +1282,7 @@ class ItemsController extends ApiController {
 		}
 		$storedFile = Zotero_Storage::getLocalFileItemInfo($item);
 		$trash = $drm != 'unknown' && !$storedFile;
-		$replace = $drm != 'unknown' && Zotero_DRMFiles::shouldReplace($item, $info, $storedFile);
+		$replace = Zotero_DRMFiles::shouldReplace($item, $info, $storedFile);
 		error_log("Discarded DRM-encrypted file {$info->hash}/{$info->filename} ($drm) "
 			. "from user {$this->userID} for item {$item->libraryID}/{$item->key}"
 			. ($trash ? ", moved to trash" : "")

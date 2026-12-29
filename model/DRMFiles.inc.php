@@ -80,7 +80,8 @@ class Zotero_DRMFiles {
 	 * normal file that the item already has on the server
 	 *
 	 * PDFs only: a Word file edited on a PC with DRM is saved encrypted, and overwriting it
-	 * would lose the edits. Once a day per item, in case the DRM agent encrypts the new copy
+	 * would lose the edits. The DRM product doesn't have to be known: a file without a PDF
+	 * header can't be opened, so the normal copy is better even if it's only damaged. Once a day per item, in case the DRM agent encrypts the new copy
 	 * right away.
 	 *
 	 * @param {Array|false} $storedFile - From Zotero_Storage::getLocalFileItemInfo()

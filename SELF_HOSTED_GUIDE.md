@@ -715,7 +715,8 @@ files in My Library using Zotero* (and the same for group libraries).
     noticed by Zotero, so nothing happens to it.
   - A `.pdf` or Office file that isn't in its own format but has no known DRM
     header may just be damaged, so it is not kept on the server but not trashed
-    either. The log shows it as `(unknown)`.
+    either. A PDF like that is still replaced if the server has a normal
+    version. The log shows it as `(unknown)`.
   - To see what was discarded:
     `docker compose logs php-fpm | grep "Discarded DRM"`.
   - Not covered: DRM files stored before this check, and attachments uploaded
