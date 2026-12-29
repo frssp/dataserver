@@ -74,4 +74,33 @@ class Zotero_DRMFiles {
 		$head = Zotero_Storage::getFileStart($info->hash, self::HEAD_LENGTH);
 		return self::detect($head, $info->filename, $item->attachmentMIMEType);
 	}
+	
+	/**
+	 * Whether the client's DRM-encrypted copy of a file should be overwritten with the
+	 * normal file that the item already has on the server
+	 *
+	 * PDFs only: a Word file edited on a PC with DRM is saved encrypted, and overwriting it
+	 * would lose the edits. The DRM product doesn't have to be known: a file without a PDF
+	 * header can't be opened, so the normal copy is better even if it's only damaged. Once a day per item, in case the DRM agent encrypts the new copy
+	 * right away.
+	 *
+	 * @param {Array|false} $storedFile - From Zotero_Storage::getLocalFileItemInfo()
+	 */
+	public static function shouldReplace($item, Zotero_StorageFileInfo $info, $storedFile) {
+		if (!$storedFile || $storedFile['zip']
+				|| strtolower(pathinfo($info->filename, PATHINFO_EXTENSION)) != 'pdf') {
+			return false;
+		}
+		// Files stored before the DRM check existed can be encrypted themselves
+		$head = Zotero_Storage::getFileStart($storedFile['hash'], 1024);
+		if (strpos($head, '%PDF-') === false || self::detect($head, $storedFile['filename'])) {
+			return false;
+		}
+		$cacheKey = "drmFileReplaced_" . $item->id;
+		if (Z_Core::$MC->get($cacheKey)) {
+			return false;
+		}
+		Z_Core::$MC->set($cacheKey, 1, 86400);
+		return true;
+	}
 }
