@@ -691,6 +691,10 @@ files in My Library using Zotero* (and the same for group libraries).
   `docker compose exec php-fpm php admin/storage_cors`. If the viewer says it
   can't read the file, this is the fix. The browser must reach
   `ZOTERO_S3_PUBLIC_ENDPOINT`, as the Zotero app does.
+- **Deleting a PDF page** (*Delete page* in the web library's PDF viewer): the
+  browser rewrites the PDF, uploads it as the attachment's new file, and then
+  shifts the annotations. No extra setup or CORS change is needed. The previous
+  file stays in the bucket until `storage_purge --delete` removes it.
 - **DRM-encrypted files** (corporate document security: Fasoo, NASCA,
   SoftCamp, MarkAny) are not kept, because they open only on PCs with the DRM
   agent. PDFs with an ordinary password or print/copy limits sync as usual.

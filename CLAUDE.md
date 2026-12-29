@@ -61,7 +61,7 @@ A browser-based library viewer at `/library/`, built with Vite + React + TypeScr
 - Tag filter panel
 - Sortable columns with configurable visible columns (saved to localStorage)
 - Item detail panel (Info/Notes/Annotations/Tags tabs)
-- In-app PDF viewer (`PdfViewer.tsx`, pdf.js lazy-loaded): pages, zoom, selectable text, Zotero annotations drawn on the page with a clickable list. Downloads from the signed `/file/view/url`, so the bucket needs CORS (`admin/storage_cors`)
+- In-app PDF viewer (`PdfViewer.tsx`, pdf.js lazy-loaded): pages, zoom, selectable text, Zotero annotations drawn on the page with a clickable list. Downloads from the signed `/file/view/url`, so the bucket needs CORS (`admin/storage_cors`). "Delete page" (`utils/deletePage.ts`) rewrites the PDF with pdf.js `extractPages`, replaces the stored file (If-Match on the old MD5; upload is `no-cors`), then shifts `annotationPosition`/`annotationSortIndex` of later annotations
 - Search (title/creator/year)
 - Pagination: total-item count and pager shown at the top (and bottom) of the list, configurable page size (50/100/200, persisted to localStorage); the list scrolls with the bottom pager pinned in place
 - Export to BibTeX/BibLaTeX/RIS/CSL JSON/CSV via context menu (requires translation server)
