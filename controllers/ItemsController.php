@@ -1269,8 +1269,9 @@ class ItemsController extends ApiController {
 	 * its hash and time on the item so that the client considers it synced and doesn't retry.
 	 * Other clients get a 404 for the file, as for any attachment without one.
 	 *
-	 * The attachment is also moved to the trash, from which users can restore it, unless the
-	 * item has an earlier normal file or the file only looks like DRM.
+	 * If the item has an earlier normal file, that one stays, and for a PDF the client is made
+	 * to download it over its encrypted copy. Otherwise the attachment is moved to the trash,
+	 * from which users can restore it. Neither is done if the file only looks like DRM.
 	 *
 	 * @return {Integer|false} - Item version to give the client, or false if not DRM-encrypted
 	 */
@@ -1279,16 +1280,26 @@ class ItemsController extends ApiController {
 		if (!$drm) {
 			return false;
 		}
-		$trash = $drm != 'unknown' && !Zotero_Storage::getLocalFileItemInfo($item);
+		$storedFile = Zotero_Storage::getLocalFileItemInfo($item);
+		$trash = $drm != 'unknown' && !$storedFile;
+		$replace = $drm != 'unknown' && Zotero_DRMFiles::shouldReplace($item, $info, $storedFile);
 		error_log("Discarded DRM-encrypted file {$info->hash}/{$info->filename} ($drm) "
 			. "from user {$this->userID} for item {$item->libraryID}/{$item->key}"
-			. ($trash ? ", moved to trash" : ""));
+			. ($trash ? ", moved to trash" : "")
+			. ($replace ? ", replaced with stored file {$storedFile['hash']}" : ""));
 		
 		Zotero_Storage::updateFileItemInfo($item, false, $info);
 		$version = $item->version;
-		if ($trash) {
-			// In a separate transaction to get a later version than the one returned, so that
-			// the client that uploaded the file downloads this change on its next sync
+		// Make further changes in a separate transaction to get a later version than the one
+		// returned, so that the client that uploaded the file downloads them on its next sync
+		if ($replace) {
+			// The client downloads the file when the item's file time isn't that of its own copy
+			$storedInfo = clone $info;
+			$storedInfo->hash = $storedFile['hash'];
+			$storedInfo->mtime = $storedFile['mtime'];
+			Zotero_Storage::updateFileItemInfo($item, false, $storedInfo);
+		}
+		else if ($trash) {
 			Zotero_DB::beginTransaction();
 			Zotero_Libraries::updateVersionAndTimestamp($item->libraryID);
 			$item->deleted = true;

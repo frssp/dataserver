@@ -704,7 +704,15 @@ files in My Library using Zotero* (and the same for group libraries).
     default (hidden pref `extensions.zotero.trashAutoEmptyDays`), which deletes
     the file and its annotations. Group trashes aren't emptied automatically.
   - If a normal file is replaced by a DRM-encrypted version, the attachment is
-    not trashed and the server keeps the last normal version.
+    not trashed and the server keeps the last normal version. For a **PDF**,
+    the user's Zotero also downloads that version on the next sync, over the
+    encrypted copy. Annotations made in Zotero stay (they aren't stored in the
+    file), but changes made to the PDF in another program since then are lost.
+    This happens at most once a day per attachment, in case the DRM agent
+    encrypts the new copy right away. Word and other files aren't overwritten,
+    because they may contain edits that exist only in the encrypted version.
+  - A file that was encrypted without changing its modification time isn't
+    noticed by Zotero, so nothing happens to it.
   - A `.pdf` or Office file that isn't in its own format but has no known DRM
     header may just be damaged, so it is not kept on the server but not trashed
     either. The log shows it as `(unknown)`.

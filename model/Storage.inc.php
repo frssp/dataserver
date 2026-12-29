@@ -680,8 +680,10 @@ class Zotero_Storage {
 		
 		Zotero_DB::beginTransaction();
 		
-		$sql = "DELETE FROM storageFileItems WHERE storageFileID=?";
-		Zotero_DB::query($sql, $storageFileID, $shardID);
+		// Self-hosted: only this item. Upstream deletes by storageFileID, which also
+		// detaches the file from every other item on the shard that has the same file.
+		$sql = "DELETE FROM storageFileItems WHERE itemID=?";
+		Zotero_DB::query($sql, $itemID, $shardID);
 		
 		self::clearUserUsage(Zotero_Libraries::getOwner($libraryID));
 		self::deleteFileLibraryReference($storageFileID, $libraryID);
