@@ -11,7 +11,8 @@ class Z_CONFIG {
 	public static $BACKOFF = 0;
 
 	public static $TESTING_SITE = true;
-	public static $DEV_SITE = true;
+	// Keep false: true makes user ID 1's library readable by anyone without an API key
+	public static $DEV_SITE = false;
 
 	public static $DEBUG_LOG = false;
 

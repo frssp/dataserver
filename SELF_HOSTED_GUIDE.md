@@ -70,7 +70,7 @@ class Z_CONFIG {
     public static $BACKOFF = 0;
 
     public static $TESTING_SITE = true;
-    public static $DEV_SITE = true;
+    public static $DEV_SITE = false;
 
     public static $DEBUG_LOG = true;
 
