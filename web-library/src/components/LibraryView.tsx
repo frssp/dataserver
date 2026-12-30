@@ -64,6 +64,8 @@ export default function LibraryView({ userInfo, onLogout, publicGroup, adminView
     (attachment: ZoteroItem, annotationKey?: string) => setPdfView({ attachment, annotationKey }),
     [],
   );
+  // Bumped when the PDF viewer changed a file, to reload the item pane
+  const [revision, setRevision] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState('title');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -282,7 +284,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup, adminView
           />
         </div>
         <div className="right-panel">
-          <ItemDetail item={selectedItem} library={library} onOpenPdf={openPdf} />
+          <ItemDetail key={revision} item={selectedItem} library={library} onOpenPdf={openPdf} />
         </div>
       </div>
       )}
@@ -293,6 +295,7 @@ export default function LibraryView({ userInfo, onLogout, publicGroup, adminView
           attachment={pdfView.attachment}
           focusAnnotationKey={pdfView.annotationKey}
           onClose={() => setPdfView(null)}
+          onChanged={() => setRevision((r) => r + 1)}
         />
       )}
     </div>

@@ -1,27 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy, PageViewport, RenderTask } from 'pdfjs-dist';
-import { attachmentFileURL, fetchChildren, fetchFileViewURL, isSignedIn } from '../api/zotero';
+import { attachmentFileURL, canEditFiles, fetchChildren, fetchFileViewURL, isSignedIn } from '../api/zotero';
 import { zoteroAppURL } from '../utils/attachments';
+import { annotationChange, deletePage, type PageDeletion } from '../utils/deletePage';
+import { loadPdfJs, openDocument, type OpenPdf } from '../utils/pdfjs';
 import { Annotation, bySortIndex } from './ItemDetail';
 import type { LibraryContext, ZoteroItem } from '../types/zotero';
-
-// pdf.js is large, so it's loaded only when a PDF is first opened. Vite turns
-// `new Worker(new URL(...))` into its own .js chunk (served with a JavaScript
-// MIME type by any nginx, unlike .mjs).
-type PdfJs = typeof import('pdfjs-dist');
-let pdfjsPromise: Promise<PdfJs> | null = null;
-function loadPdfJs(): Promise<PdfJs> {
-  if (!pdfjsPromise) {
-    pdfjsPromise = import('pdfjs-dist').then((lib) => {
-      lib.GlobalWorkerOptions.workerPort = new Worker(
-        new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url),
-        { type: 'module' },
-      );
-      return lib;
-    });
-  }
-  return pdfjsPromise;
-}
 
 // CSS pixels per PDF point at 100% zoom, as in pdf.js's own viewer.
 const CSS_UNITS = 96 / 72;
@@ -62,9 +46,11 @@ interface Props {
   attachment: ZoteroItem;
   focusAnnotationKey?: string | null;
   onClose: () => void;
+  // The file and its annotations were changed on the server
+  onChanged?: () => void;
 }
 
-export default function PdfViewer({ library, attachment, focusAnnotationKey, onClose }: Props) {
+export default function PdfViewer({ library, attachment, focusAnnotationKey, onClose, onChanged }: Props) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
@@ -78,6 +64,10 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
   const [pageInput, setPageInput] = useState('1');
   const [selectedKey, setSelectedKey] = useState<string | null>(focusAnnotationKey || null);
   const [showSidebar, setShowSidebar] = useState(true);
+  const [canEdit, setCanEdit] = useState(false);
+  // Page (0-based) the "Delete page" dialog is about
+  const [deleting, setDeleting] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const sidebarRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -92,10 +82,9 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
   // letting pdf.js make range requests later.
   useEffect(() => {
     let cancelled = false;
-    let loadingTask: { destroy: () => Promise<void> } | null = null;
     (async () => {
       try {
-        const [url, pdfjs] = await Promise.all([
+        const [url] = await Promise.all([
           fetchFileViewURL(library.type, library.id, attachment.key),
           loadPdfJs(),
         ]);
@@ -126,22 +115,13 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
           data = new Uint8Array(await res.arrayBuffer());
         }
         if (cancelled) return;
-        const assets = `${import.meta.env.BASE_URL}pdfjs/`;
-        const task = pdfjs.getDocument({
-          data,
-          cMapUrl: `${assets}cmaps/`,
-          standardFontDataUrl: `${assets}standard_fonts/`,
-          wasmUrl: `${assets}wasm/`,
-          iccUrl: `${assets}iccs/`,
-        });
-        loadingTask = task;
-        const loaded = await task.promise;
-        const all = await Promise.all(
-          Array.from({ length: loaded.numPages }, (_, i) => loaded.getPage(i + 1)),
-        );
-        if (cancelled) return;
-        setDoc(loaded);
-        setPages(all);
+        const loaded = await openDocument(data);
+        if (cancelled) {
+          loaded.doc.loadingTask.destroy();
+          return;
+        }
+        setDoc(loaded.doc);
+        setPages(loaded.pages);
         setStatus('ready');
       } catch (e) {
         if (cancelled) return;
@@ -151,9 +131,21 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
     })();
     return () => {
       cancelled = true;
-      loadingTask?.destroy();
     };
   }, [library.type, library.id, attachment.key]);
+
+  // Free the document when it's replaced (page deleted) or the viewer closes
+  useEffect(() => () => { doc?.loadingTask.destroy(); }, [doc]);
+
+  useEffect(() => {
+    let cancelled = false;
+    canEditFiles(library.type, library.id)
+      .then((ok) => !cancelled && setCanEdit(ok))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [library.type, library.id]);
 
   // Annotations are optional: a key without note access gets a 403, and the
   // PDF is still worth showing without them.
@@ -300,7 +292,10 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (deleting === null) onClose();
+        else if (!busy) setDeleting(null);
+      }
       else if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
         e.preventDefault();
         zoomStep(1);
@@ -312,6 +307,15 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // The new file is on the server: show it, staying at the same place
+  const showWithoutPage = (next: OpenPdf, removed: number) => {
+    setDoc(next.doc);
+    setPages(next.pages);
+    const page = Math.min(removed + 1, next.pages.length);
+    setCurrentPage(page);
+    setPageInput(String(page));
+  };
 
   return (
     <div className="pdf-viewer" role="dialog" aria-label={title}>
@@ -347,6 +351,16 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
               <button className="pdf-btn" onClick={() => zoomStep(1)} title="Zoom in (Ctrl +)">+</button>
               <button className={`pdf-btn text ${zoom === 'fit' ? 'active' : ''}`} onClick={() => changeZoom('fit')}>Fit width</button>
             </div>
+            {canEdit && (
+              <button
+                className="pdf-btn text"
+                onClick={() => setDeleting(currentPage - 1)}
+                disabled={pages.length < 2}
+                title={pages.length < 2 ? "The only page can't be deleted" : `Delete page ${currentPage} from the PDF`}
+              >
+                Delete page
+              </button>
+            )}
           </>
         )}
         <div className="pdf-group right">
@@ -354,7 +368,7 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
           {isSignedIn() && (
             <a className="pdf-btn text" href={zoteroAppURL('open-pdf', library, attachment.key)} title="Open in the Zotero desktop app (it must have synced to this computer)">Open in Zotero</a>
           )}
-          <button className="pdf-btn close" onClick={onClose} title="Close (Esc)" aria-label="Close">×</button>
+          <button className="pdf-btn close" onClick={onClose} disabled={busy} title="Close (Esc)" aria-label="Close">×</button>
         </div>
       </div>
 
@@ -396,6 +410,168 @@ export default function PdfViewer({ library, attachment, focusAnnotationKey, onC
                 onSelect={(item) => selectAnnotation(item, 'page')}
               />
             ))}
+        </div>
+      </div>
+      {deleting !== null && doc && (
+        <DeletePageDialog
+          library={library}
+          attachmentKey={attachment.key}
+          doc={doc}
+          pages={pages}
+          pageIndex={deleting}
+          annotations={annotations}
+          onBusy={setBusy}
+          onFileReplaced={(next) => showWithoutPage(next, deleting)}
+          onDone={(updated) => {
+            if (updated) {
+              setAnnotations(
+                updated.filter((c) => c.data.itemType === 'annotation').sort(bySortIndex),
+              );
+            }
+            setDeleting(null);
+          }}
+          onChanged={onChanged}
+        />
+      )}
+    </div>
+  );
+}
+
+interface DeletePageDialogProps {
+  library: LibraryContext;
+  attachmentKey: string;
+  doc: PDFDocumentProxy;
+  pages: PDFPageProxy[];
+  pageIndex: number;
+  annotations: ZoteroItem[];
+  onBusy: (busy: boolean) => void;
+  onFileReplaced: (next: OpenPdf) => void;
+  // With the updated annotations, or without if nothing was deleted
+  onDone: (annotations?: ZoteroItem[]) => void;
+  onChanged?: () => void;
+}
+
+function DeletePageDialog({
+  library,
+  attachmentKey,
+  doc,
+  pages,
+  pageIndex,
+  annotations,
+  onBusy,
+  onFileReplaced,
+  onDone,
+  onChanged,
+}: DeletePageDialogProps) {
+  const [phase, setPhase] = useState<'confirm' | 'working' | 'annotations-failed'>('confirm');
+  const [error, setError] = useState('');
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const deletion = useRef<PageDeletion | null>(null);
+  // The document changes under the dialog once the page is gone, so remember
+  // what was asked about
+  const [page] = useState(() => pages[pageIndex]);
+  const [total] = useState(pages.length);
+  const [lost] = useState(
+    () => annotations.filter((a) => annotationChange(a, pageIndex, false) === 'delete').length,
+  );
+  const working = phase === 'working';
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({
+      scale: (Math.min(180 / base.width, 220 / base.height)) * (window.devicePixelRatio || 1),
+    });
+    canvas.width = Math.floor(viewport.width);
+    canvas.height = Math.floor(viewport.height);
+    const task = page.render({ canvas, viewport });
+    task.promise.catch(() => {});
+    return () => task.cancel();
+  }, [page]);
+
+  // Leaving halfway would put annotations on the wrong pages
+  useEffect(() => {
+    if (phase === 'confirm') return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [phase]);
+
+  const run = async () => {
+    setPhase('working');
+    setError('');
+    onBusy(true);
+    try {
+      if (!deletion.current) {
+        const result = await deletePage(library, attachmentKey, doc, pageIndex);
+        deletion.current = result;
+        onChanged?.();
+        onFileReplaced(result.next);
+      }
+      const updated = await deletion.current.updateAnnotations();
+      onChanged?.();
+      onBusy(false);
+      onDone(updated);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setPhase(deletion.current ? 'annotations-failed' : 'confirm');
+      if (!deletion.current) onBusy(false);
+    }
+  };
+
+  return (
+    <div className="pdf-dialog-backdrop">
+      <div
+        className="pdf-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Delete page"
+      >
+        <canvas ref={canvasRef} aria-hidden="true" />
+        <div className="pdf-dialog-text">
+          {phase === 'annotations-failed' ? (
+            <>
+              <h3>Annotations not updated yet</h3>
+              <p>
+                Page {pageIndex + 1} was deleted, but the annotations after it still point to their
+                old pages. Try again before closing this PDF.
+              </p>
+            </>
+          ) : (
+            <>
+              <h3>Delete page {pageIndex + 1} of {total}?</h3>
+              <p>
+                The PDF on the server is replaced, and Zotero on{' '}
+                {library.type === 'group' ? "every member's computers" : 'your computers'} downloads
+                the new file at the next sync. This can't be undone here.
+              </p>
+              {lost > 0 && (
+                <p>
+                  <strong>
+                    {lost === 1 ? '1 annotation on this page is' : `${lost} annotations on this page are`} deleted too.
+                  </strong>
+                </p>
+              )}
+            </>
+          )}
+          {error && <p className="pdf-dialog-error" role="alert">{error}</p>}
+          <div className="pdf-dialog-buttons">
+            <button
+              className="pdf-btn text"
+              onClick={() => {
+                onBusy(false);
+                onDone();
+              }}
+              disabled={working}
+              autoFocus
+            >
+              {phase === 'annotations-failed' ? 'Leave as is' : 'Cancel'}
+            </button>
+            <button className="pdf-btn text danger" onClick={run} disabled={working}>
+              {working ? 'Deleting…' : phase === 'annotations-failed' ? 'Try again' : 'Delete page'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
