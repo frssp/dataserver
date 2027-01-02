@@ -58,9 +58,22 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 .cta:hover, .content a.cta:hover { background: #a52924; color: #fff; }
 .cta.secondary, .content a.cta.secondary { background: #fff; color: #333; border: 1px solid #ddd; }
 .cta.secondary:hover, .content a.cta.secondary:hover { background: #f0f0f0; color: #111; }
-.manual-setup { margin: 14px 0; border: 1px solid #e1e4e8; border-radius: 10px; padding: 10px 16px; }
-.manual-setup > summary { cursor: pointer; font-weight: 500; color: #444; }
-.manual-setup[open] > summary { margin-bottom: 8px; }
+.method { margin: 16px 0; border: 1px solid #e1e4e8; border-radius: 12px; padding: 14px 18px; }
+.method-a { border-color: #f0c4c2; background: #fffafa; }
+.method-h { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 8px; }
+.method-tag { display: inline-block; font-size: 12px; font-weight: 600; color: #fff; background: #c1302b; border-radius: 6px; padding: 2px 8px; }
+.method-tag.secondary { background: #6a737d; }
+.method .rec { font-size: 12px; font-weight: 500; color: #c1302b; }
+.method .hint { font-size: 13px; font-weight: 400; color: #888; }
+details.method > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; list-style: none; }
+details.method > summary::-webkit-details-marker { display: none; }
+details.method > summary::after { content: '▸'; margin-left: auto; color: #888; transition: transform .15s; }
+details.method[open] > summary::after { transform: rotate(90deg); }
+details.method[open] > summary { margin-bottom: 10px; }
+.note.plugin-note { background: #fff4f3; border-color: #f0c4c2; }
+.note.plugin-note strong { color: #a52924; }
+.note.plugin-note .cta { margin: 8px 8px 0 0; }
+.toc a.sub { padding-left: 24px; font-size: 12px; color: #777; }
 .video-links { display: inline-flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 8px 0 4px; }
 .video-links a.cta, .content .video-links a.cta { margin-top: 0; display: flex; align-items: center; gap: 10px; }
 .video-links .yt-icon { flex: 0 0 auto; width: 20px; height: 20px; display: block; }
@@ -101,6 +114,8 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<a href="#start">1. 계정 만들기</a>
 			<a href="#weblib">2. 웹 라이브러리</a>
 			<a href="#client">3. 데스크톱 앱 동기화</a>
+			<a href="#client-plugin" class="sub">A. 플러그인 설치 (권장)</a>
+			<a href="#client-manual" class="sub">B. 직접 설정</a>
 			<a href="#groups">4. 그룹 라이브러리</a>
 			<a href="#apikeys">5. API 키</a>
 			<a href="#faq">자주 묻는 질문</a>
@@ -111,6 +126,8 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<a href="#start">1. Create an account</a>
 			<a href="#weblib">2. Web Library</a>
 			<a href="#client">3. Desktop app sync</a>
+			<a href="#client-plugin" class="sub">A. Install the plugin</a>
+			<a href="#client-manual" class="sub">B. Set up by hand</a>
 			<a href="#groups">4. Group libraries</a>
 			<a href="#apikeys">5. API keys</a>
 			<a href="#faq">FAQ</a>
@@ -126,20 +143,22 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 		<!-- ══════════════ 한국어 ══════════════ -->
 		<main class="content" data-lang="ko">
 			<h1>사용 안내</h1>
-			<p class="lede">사내 Zotero 서버 사용법입니다 — 계정을 만들고, 브라우저에서 라이브러리를 보고, Zotero 데스크톱 앱을 동기화하는 방법을 안내합니다.</p>
+			<p class="lede">사내 Zotero 서버 사용 안내입니다. 계정 만들기, 브라우저에서 라이브러리 보기, Zotero 데스크톱 앱 동기화 방법을 다룹니다.</p>
 
 			<div class="note warn">
 				<strong>무엇이 동기화되나요?</strong> <strong>참고문헌 항목·컬렉션·태그·노트·저장된 검색</strong>은 항상 동기화됩니다. <strong>첨부 파일·PDF</strong>는 서버 관리자가 파일 저장소를 켠 경우에만 동기화됩니다. 켜져 있는지는 관리자에게 확인하세요.
 			</div>
 
-			<div class="note warn backup-note"><strong>⚠️ 동기화 전에 백업하세요.</strong> 이 서버로 처음 동기화하기 전에, 기존 라이브러리를 <strong>Zotero RDF로 내보내 백업</strong>해 두는 것을 강력히 권장합니다. 방법은 아래 <a href="#client">3. 데스크톱 앱 동기화</a>를 참고하세요.</div>
+			<div class="note warn backup-note"><strong>⚠️ 동기화 전에 백업하세요.</strong> 이 서버로 처음 동기화하기 전에 기존 라이브러리를 <strong>Zotero RDF로 내보내 백업</strong>해 두세요. 방법은 아래 <a href="#client">3. 데스크톱 앱 동기화</a>를 참고하세요.</div>
+
+			<div class="note plugin-note"><strong>데스크톱 앱 연결:</strong> 계정을 만든 뒤 이 서버의 Zotero 플러그인을 설치하면 Zotero에 서버 주소가 설정됩니다.<br><a href="/zotero-plugin.php" class="cta">Zotero 플러그인 내려받기 (.xpi)</a><a href="#client-plugin" class="cta secondary">설치 방법 보기</a></div>
 
 			<section id="basics">
 				<h2><span class="step">0</span> Zotero가 처음이라면</h2>
-				<p>Zotero를 처음 쓴다면, 이 사내 서버를 설정하기 전에 Zotero 자체의 기본 사용법을 먼저 익히는 것을 권합니다. 아래 두 가지면 충분합니다.</p>
+				<p>Zotero를 처음 쓴다면 이 서버를 설정하기 전에 Zotero 기본 사용법을 먼저 익혀 두세요.</p>
 				<ul>
-					<li><strong>공식 사이트 둘러보기</strong> — <a href="https://www.zotero.org" target="_blank" rel="noopener">zotero.org</a>에서 Zotero가 무엇이고 무엇을 할 수 있는지 살펴보세요.</li>
-					<li><strong>입문 영상 보기</strong> — 짧은 소개 영상과 강의 재생목록으로 전체 사용 흐름을 익히세요.</li>
+					<li><strong>공식 사이트 둘러보기</strong>: <a href="https://www.zotero.org" target="_blank" rel="noopener">zotero.org</a>에서 Zotero가 무엇이고 무엇을 할 수 있는지 살펴보세요.</li>
+					<li><strong>입문 영상 보기</strong>: 짧은 소개 영상과 강의 재생목록으로 전체 사용 흐름을 익히세요.</li>
 				</ul>
 				<div class="video-links"><a href="https://www.youtube.com/watch?v=JG7Uq_JFDzE" target="_blank" rel="noopener" class="cta secondary"><svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8z"/><path fill="#fff" d="M9.6 15.6V8.4l6.2 3.6z"/></svg><span class="yt-label">입문 영상</span><span class="yt-arrow">→</span></a><a href="https://www.youtube.com/playlist?list=PLbkhiRA2P3qKVmNpZPNDkK0Aede2Hs_Fm" target="_blank" rel="noopener" class="cta secondary"><svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8z"/><path fill="#fff" d="M9.6 15.6V8.4l6.2 3.6z"/></svg><span class="yt-label">강의 재생목록</span><span class="yt-arrow">→</span></a></div>
 				<div class="note">기본기를 익혔다면, 아래 <a href="#start">1. 계정 만들기</a>부터 이 사내 서버 설정을 시작하세요.</div>
@@ -155,25 +174,25 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				</ol>
 				<div class="note"><strong>입력 규칙:</strong> 사용자명은 3~32자(영문·숫자·<code>. _ -</code>), 비밀번호는 <strong>8자 이상</strong>, 이메일은 올바른 형식이어야 합니다.</div>
 				<p><a href="/register.php" class="cta">계정 만들기 →</a></p>
-				<p style="font-size:14px;color:#666">이미 가입했다면 같은 사용자명과 비밀번호로 <a href="/library/">웹 라이브러리에 로그인</a>하면 됩니다.</p>
+				<p style="font-size:14px;color:#666">이미 가입했다면 같은 사용자명과 비밀번호로 <a href="/library/">웹 라이브러리에 로그인</a>합니다.</p>
 			</section>
 
 			<section id="weblib">
 				<h2><span class="step">2</span> 웹 라이브러리에서 보기</h2>
-				<p>웹 라이브러리는 브라우저에서 참고문헌을 보고 내보내는 화면입니다. 설치가 필요 없습니다.</p>
+				<p>웹 라이브러리는 브라우저에서 참고문헌을 보고 내보내는 화면이며, 따로 설치하지 않습니다.</p>
 				<p><a href="/library/" class="cta secondary">웹 라이브러리 열기</a></p>
 				<h3>할 수 있는 것</h3>
 				<ul>
-					<li><strong>3분할 화면</strong> — 왼쪽 컬렉션, 가운데 항목 목록, 오른쪽 항목 상세.</li>
-					<li><strong>라이브러리 전환</strong> — 내 개인 라이브러리와 내가 속한 그룹 라이브러리.</li>
-					<li><strong>필터·검색</strong> — 태그로 좁히거나 제목·저자·연도로 검색.</li>
-					<li><strong>정렬·열 선택</strong> — 열 머리글 클릭으로 정렬, 표시할 열 선택(브라우저에 저장됨).</li>
-					<li><strong>항목 상세</strong> — 선택한 항목의 정보(Info)·노트(Notes)·주석(Annotations)·태그(Tags) 탭.</li>
-					<li><strong>첨부 파일</strong> — 항목 앞의 꺾쇠(›)를 누르면 그 아래에 첨부 파일과 노트가 펼쳐지고, PDF가 서버에 있는지(크기 표시) 바로 보입니다.</li>
-					<li><strong>PDF 보기</strong> — 항목이나 PDF 첨부를 선택하고 <strong>View PDF</strong>를 누르면(PDF 행 더블클릭도 됨) 웹 라이브러리 안에서 PDF가 열립니다. Zotero 앱에서 단 하이라이트·밑줄·메모·그림이 페이지에 그대로 보이고, 왼쪽 목록이나 Annotations 탭에서 주석을 누르면 그 위치로 이동합니다. 본문 텍스트를 선택해 복사할 수 있고, 확대/축소(Ctrl +/−)와 페이지 이동을 지원합니다. 웹에서 주석을 달 수는 없습니다.</li>
-					<li><strong>PDF 페이지 삭제</strong> — 표지처럼 필요 없는 페이지로 이동한 뒤 <strong>Delete page</strong>를 누르고 확인하면 그 페이지가 PDF에서 지워집니다. 서버의 파일이 바뀌고, 다른 컴퓨터의 Zotero도 다음 동기화 때 새 파일을 받습니다. 그 페이지에 있던 주석은 함께 지워지고 나머지 주석은 제자리를 유지합니다. 되돌리는 기능은 없으니 원본이 필요하면 <strong>Open in tab</strong>으로 먼저 저장하세요. 그룹에서는 라이브러리와 파일을 모두 편집할 수 있는 멤버에게만 버튼이 보입니다.</li>
-					<li><strong>데스크톱 앱으로 이동</strong> — <strong>Show in Zotero</strong>는 Zotero 앱에서 그 항목을 선택하고, PDF의 <strong>Open in Zotero</strong>는 앱의 PDF 리더로 엽니다. 그 항목이 이 컴퓨터의 Zotero에 동기화되어 있어야 하며, 처음에는 브라우저가 Zotero를 열지 묻습니다.</li>
-					<li><strong>내보내기</strong> — 항목이나 컬렉션을 우클릭해 BibTeX·BibLaTeX·RIS·CSL JSON·CSV로 내보내기.</li>
+					<li><strong>3분할 화면</strong>: 왼쪽 컬렉션, 가운데 항목 목록, 오른쪽 항목 상세.</li>
+					<li><strong>라이브러리 전환</strong>: 내 개인 라이브러리와 내가 속한 그룹 라이브러리.</li>
+					<li><strong>필터·검색</strong>: 태그로 좁히거나 제목·저자·연도로 검색.</li>
+					<li><strong>정렬·열 선택</strong>: 열 머리글 클릭으로 정렬, 표시할 열 선택(브라우저에 저장됨).</li>
+					<li><strong>항목 상세</strong>: 선택한 항목의 정보(Info)·노트(Notes)·주석(Annotations)·태그(Tags) 탭.</li>
+					<li><strong>첨부 파일</strong>: 항목 앞의 꺾쇠(›)를 누르면 그 아래에 첨부 파일과 노트가 펼쳐지고, PDF가 서버에 있으면 파일 크기가 표시됩니다.</li>
+					<li><strong>PDF 보기</strong>: 항목이나 PDF 첨부를 선택하고 <strong>View PDF</strong>를 누르면(PDF 행 더블클릭도 됨) 웹 라이브러리 안에서 PDF가 열립니다. Zotero 앱에서 단 하이라이트·밑줄·메모·그림이 페이지에 그대로 보이고, 왼쪽 목록이나 Annotations 탭에서 주석을 누르면 그 위치로 이동합니다. 본문 텍스트를 선택해 복사할 수 있고, 확대/축소(Ctrl +/−)와 페이지 이동을 지원합니다. 웹에서 주석을 달 수는 없습니다.</li>
+					<li><strong>PDF 페이지 삭제</strong>: 표지처럼 필요 없는 페이지로 이동한 뒤 <strong>Delete page</strong>를 누르고 확인하면 그 페이지가 PDF에서 지워집니다. 서버의 파일이 바뀌고, 다른 컴퓨터의 Zotero도 다음 동기화 때 새 파일을 받습니다. 그 페이지에 있던 주석은 함께 지워지고 나머지 주석은 제자리를 유지합니다. 되돌리는 기능은 없으니 원본이 필요하면 <strong>Open in tab</strong>으로 먼저 저장하세요. 그룹에서는 라이브러리와 파일을 모두 편집할 수 있는 멤버에게만 버튼이 보입니다.</li>
+					<li><strong>데스크톱 앱으로 이동</strong>: <strong>Show in Zotero</strong>는 Zotero 앱에서 그 항목을 선택하고, PDF의 <strong>Open in Zotero</strong>는 앱의 PDF 리더로 엽니다. 그 항목이 이 컴퓨터의 Zotero에 동기화되어 있어야 하며, 처음에는 브라우저가 Zotero를 열지 묻습니다.</li>
+					<li><strong>내보내기</strong>: 항목이나 컬렉션을 우클릭해 BibTeX·BibLaTeX·RIS·CSL JSON·CSV로 내보내기.</li>
 				</ul>
 				<h3>로그인 / 로그아웃</h3>
 				<ul>
@@ -185,24 +204,28 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 
 			<section id="client">
 				<h2><span class="step">3</span> 데스크톱 앱 동기화</h2>
-				<p>Zotero 데스크톱 앱이 zotero.org 대신 이 서버와 동기화하도록 설정합니다. 한 번만 하면 됩니다. <strong>Zotero 7 이상</strong>에서 동작하며, 가급적 최신 버전을 권장합니다(Zotero 10.0.9에서 확인).</p>
+				<p>Zotero 데스크톱 앱이 zotero.org 대신 이 서버와 동기화하도록 설정합니다. 처음 한 번만 설정합니다. <strong>Zotero 7 이상</strong>에서 동작하며, 최신 버전을 권장합니다(Zotero 10.0.9에서 확인).</p>
 
-				<div class="note warn"><strong>동기화 전에 백업하세요.</strong> 서버를 바꾸거나 처음 동기화하기 전에, 기존 라이브러리를 내보내 백업해 두는 것을 권합니다. Zotero에서 <span class="kbd">파일 File</span> → <span class="kbd">라이브러리 내보내기 Export Library…</span> → 형식으로 <strong>Zotero RDF</strong>를 선택해 저장하세요. 문제가 생겨도 그 파일로 복원할 수 있습니다.</div>
-				<h3>이 서버 주소</h3>
-				<div class="url-box"><span class="server-url">…</span><button class="copy" onclick="copyServer(this)">복사</button></div>
+				<div class="note warn"><strong>동기화 전에 백업하세요.</strong> 서버를 바꾸거나 처음 동기화하기 전에, 기존 라이브러리를 내보내 백업해 두세요. Zotero에서 <span class="kbd">파일 File</span> → <span class="kbd">라이브러리 내보내기 Export Library…</span> → 형식으로 <strong>Zotero RDF</strong>를 선택해 저장하세요. 문제가 생겨도 그 파일로 복원할 수 있습니다.</div>
 
-				<h3 class="substep-h3"><span class="substep">1</span>서버 주소 설정</h3>
-				<p>이 서버용 Zotero 플러그인을 설치하면 서버 주소가 자동으로 설정됩니다.</p>
+				<h3 class="substep-h3"><span class="substep">1</span>서버 연결</h3>
+				<p>아래 두 방법 중 하나를 사용합니다. <strong>방법 B</strong>는 플러그인을 설치할 수 없을 때 씁니다.</p>
+				<div class="method method-a" id="client-plugin">
+				<h4 class="method-h"><span class="method-tag">방법 A</span>플러그인 설치 <span class="rec">권장</span></h4>
+				<p>플러그인을 설치하면 Zotero가 이 서버와 동기화하도록 설정됩니다.</p>
 				<p><a href="/zotero-plugin.php" class="cta">Zotero 플러그인 내려받기 (.xpi)</a></p>
 				<ol>
 					<li>위 버튼으로 <code>zotero-selfhosted-server.xpi</code> 파일을 내려받습니다. (브라우저에서 열지 말고 저장만 하세요.)</li>
 					<li>Zotero에서 <span class="kbd">도구 Tools</span> → <span class="kbd">Plugins</span> 를 엽니다.</li>
-					<li>오른쪽 위 톱니바퀴(⚙) → <strong>Install Plugin From File…</strong> 을 누르고 내려받은 파일을 고릅니다. (파일을 Plugins 창에 끌어다 놓아도 됩니다.)</li>
-					<li>목록에 <strong>Self-hosted Zotero server</strong> 가 보이면 끝입니다. 재시작하지 않아도 바로 아래 <strong>로그인</strong> 단계로 넘어가면 됩니다.</li>
+					<li>오른쪽 위 톱니바퀴(⚙) → <strong>Install Plugin From File…</strong> 을 누르고 내려받은 파일을 고릅니다. (또는 파일을 Plugins 창에 끌어다 놓습니다.)</li>
+					<li>목록에 <strong>Self-hosted Zotero server</strong>가 나타나면 설치된 것입니다. 재시작 없이 아래 <strong>로그인</strong> 단계로 넘어갑니다.</li>
 				</ol>
-				<div class="note">플러그인이 서버 주소(<code>api.url</code>)와 실시간 동기화 끄기(<code>streaming.enabled</code>) 설정을 대신 해 줍니다. Zotero를 업데이트해도 설정은 유지되고, 플러그인을 제거하면 원래(zotero.org)대로 돌아갑니다.</div>
-				<details class="manual-setup">
-				<summary>플러그인 없이 직접 설정하기</summary>
+				<div class="note">플러그인은 서버 주소(<code>api.url</code>)를 넣고 실시간 동기화(<code>streaming.enabled</code>)를 끕니다. Zotero를 업데이트해도 설정은 유지되며, 플러그인을 제거하면 zotero.org 설정으로 돌아갑니다.</div>
+				</div>
+				<details class="method" id="client-manual">
+				<summary><span class="method-tag secondary">방법 B</span>직접 설정 <span class="hint">플러그인을 쓸 수 없을 때</span></summary>
+				<p><strong>이 서버 주소</strong></p>
+				<div class="url-box"><span class="server-url">…</span><button class="copy" onclick="copyServer(this)">복사</button></div>
 				<ol>
 					<li>Zotero에서 <span class="kbd">편집 Edit</span> → <span class="kbd">설정 Settings</span> 을 엽니다. (macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>)</li>
 					<li><strong>고급 Advanced</strong> 탭 → <strong>설정 편집기 Config Editor</strong> 로 들어가 경고에 동의합니다.</li>
@@ -271,7 +294,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<h2><span class="step">4</span> 그룹 라이브러리</h2>
 				<p>그룹 라이브러리는 여러 사람이 하나의 참고문헌 모음을 함께 쓰는 공간입니다.</p>
 				<ul>
-					<li>내가 속한 그룹은 자동으로 나타납니다 — 데스크톱 앱 왼쪽 창과 웹 라이브러리의 라이브러리 전환 목록에 표시됩니다.</li>
+					<li>내가 속한 그룹은 데스크톱 앱 왼쪽 창과 웹 라이브러리의 라이브러리 전환 목록에 나타납니다.</li>
 					<li>그룹 라이브러리를 편집할 수 있는지는 내 역할(멤버/관리자/소유자)과 그룹 설정에 따라 다릅니다.</li>
 					<li>그룹에 추가되려면 그룹 소유자나 서버 관리자에게 요청하세요.</li>
 				</ul>
@@ -280,9 +303,9 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 					<p><a href="/account.php">Account</a> 페이지의 <strong>Groups</strong> 탭에서 직접 그룹을 만들 수 있습니다.</p>
 					<ol>
 						<li><strong>그룹 이름</strong>을 입력합니다.</li>
-						<li><strong>공개 범위</strong>를 선택합니다 — <em>Public</em>(누구나 온라인에서 열람) 또는 <em>Private Membership</em>(초대된 멤버만 열람·참여).</li>
-						<li><strong>라이브러리 편집 권한</strong>을 정합니다 — 모든 멤버(All Members) 또는 관리자만(Admins Only).</li>
-						<li>서버에 파일 저장소가 켜져 있으면 <strong>파일 편집 권한</strong>(File Editing)도 정합니다 — PDF 같은 첨부 파일을 누가 올리고 바꿀 수 있는지입니다. 기본값은 모든 멤버입니다. 누구나 가입할 수 있는 공개 그룹(Public, Open Membership)은 파일을 저장할 수 없습니다.</li>
+						<li><strong>공개 범위</strong>를 <em>Public</em>(누구나 온라인에서 열람)과 <em>Private Membership</em>(초대된 멤버만 열람·참여) 중에서 고릅니다.</li>
+						<li><strong>라이브러리 편집 권한</strong>을 모든 멤버(All Members)와 관리자만(Admins Only) 중에서 고릅니다.</li>
+						<li>서버에 파일 저장소가 켜져 있으면 <strong>파일 편집 권한</strong>(File Editing)도 정합니다. PDF 같은 첨부 파일을 누가 올리고 바꿀 수 있는지 정하는 설정이며, 기본값은 모든 멤버입니다. 누구나 가입할 수 있는 공개 그룹(Public, Open Membership)은 파일을 저장할 수 없습니다.</li>
 						<li>필요하면 <strong>설명</strong>을 적고 <strong>Create Group</strong>을 누릅니다.</li>
 						<li>생성 후 그룹의 <strong>멤버 관리</strong>에서 다른 사용자를 추가하면, 그 사람의 라이브러리에도 이 그룹이 나타납니다.</li>
 					</ol>
@@ -291,7 +314,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 
 			<section id="apikeys">
 				<h2><span class="step">5</span> API 키 <span style="font-size:13px;color:#aaa;font-weight:400">고급</span></h2>
-				<p>API 키는 스크립트나 외부 도구가 Zotero Web API로 라이브러리를 읽고 쓸 수 있게 해줍니다. 데스크톱 앱과 웹 라이브러리 로그인은 키를 자동으로 처리하므로 평소엔 신경 쓸 필요가 없습니다.</p>
+				<p>API 키가 있으면 스크립트나 외부 도구가 Zotero Web API로 라이브러리를 읽고 쓸 수 있습니다. 데스크톱 앱과 웹 라이브러리는 로그인할 때 키를 자동으로 만들므로, API 키는 스크립트나 외부 도구를 쓸 때만 필요합니다.</p>
 				<ul>
 					<li><a href="/account.php">Account</a> 페이지의 <strong>API Keys</strong>에서 키를 보거나 새로 만들 수 있습니다.</li>
 					<li>요청마다 <code>Zotero-API-Key</code> 헤더로 키를 보냅니다. 예: <code>GET /users/&lt;id&gt;/items</code></li>
@@ -311,15 +334,15 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<h3>그룹 PDF를 올릴 수 없어요.</h3>
 				<p>그룹의 파일 편집 권한이 "관리자만"이거나 꺼져 있을 수 있습니다. 그룹 소유자에게 그룹 설정에서 File Editing을 바꿔 달라고 요청하세요.</p>
 				<h3>설정 직후 동기화가 실패해요.</h3>
-				<p><code>extensions.zotero.api.url</code>이 위 예시 주소와 같은지, <code>streaming.enabled</code>가 <code>false</code>인지, Zotero를 재시작했는지 확인하세요. 그리고 Zotero가 로그인에 쓰는 브라우저에서 이 사이트가 열리는지 확인하세요.</p>
+				<p>플러그인을 썼다면 <span class="kbd">도구 Tools</span> → <span class="kbd">Plugins</span> 목록에 <strong>Self-hosted Zotero server</strong>가 켜져 있는지 확인하세요. 직접 설정했다면 <code>extensions.zotero.api.url</code>이 위 예시 주소와 같은지, <code>streaming.enabled</code>가 <code>false</code>인지, Zotero를 재시작했는지 확인하세요. 그리고 Zotero가 로그인에 쓰는 브라우저에서 이 사이트가 열리는지 확인하세요.</p>
 				<h3>클라이언트에서 로그인을 누르면 <code>localhost</code> 페이지가 열려요.</h3>
 				<p>서버 설정 문제입니다. 클라이언트가 여는 로그인 주소는 서버가 알려주는 값(<code>ZOTERO_BASE_URL</code>)이라서, 이 값이 기본값 <code>http://localhost:8080/</code>로 남아 있으면 localhost가 열립니다. <strong>관리자</strong>가 <code>docker/.env</code>의 <code>ZOTERO_BASE_URL</code>을 클라이언트에서 접속 가능한 실제 주소(끝에 <code>/</code> 포함, 예: <code>http://서버IP:8080/</code>)로 바꾼 뒤 설정을 재생성해야 합니다. (아래 관리자용 참고)</p>
 				<h3>로그인할 때 사용자명을 써요, 이메일을 써요?</h3>
-				<p>둘 다 됩니다. 가입 때 등록한 사용자명이나 이메일 중 무엇으로도 로그인할 수 있습니다.</p>
+				<p>둘 다 사용할 수 있습니다. 가입 때 등록한 사용자명이나 이메일로 로그인합니다.</p>
 				<h3>비밀번호를 잊어버렸어요.</h3>
 				<p>스스로 재설정하는 기능은 없습니다. 관리자(사내 메신저 ID <strong>sungh20.kim</strong> · <a href="mailto:sungh20.kim@samsung.com">sungh20.kim@samsung.com</a>)에게 새 비밀번호 설정을 요청하세요.</p>
 				<h3>zotero.org 공식 계정을 그대로 쓸 수 있나요?</h3>
-				<p>아니요. 이 서버는 별도의 사내 서버입니다. 여기서 새로 가입하세요. zotero.org와는 독립적입니다.</p>
+				<p>아니요. 이 서버는 zotero.org와 별개인 사내 서버이므로 여기서 새로 가입해야 합니다.</p>
 			</section>
 
 			<section id="admin">
@@ -338,7 +361,7 @@ code { background: #f3f4f6; border: 1px solid #e1e4e8; border-radius: 4px; paddi
 				<div class="url-box" style="display:block;white-space:pre-wrap">docker compose exec php-fpm php admin/storage_purge           # 목록만
 docker compose exec php-fpm php admin/storage_purge --delete  # 180일 넘게 안 쓴 파일 삭제</div>
 				<h3>백업과 복원</h3>
-				<p><code>docker/</code> 디렉터리에서 <code>./backup.sh</code>를 실행하면 DB와 첨부 파일이 <code>backups/&lt;시각&gt;/</code>에 저장됩니다. 서버를 멈추지 않아도 됩니다. 복원은 <code>./restore.sh backups/&lt;시각&gt; --yes</code>이고, 현재 데이터를 모두 백업 내용으로 바꿉니다. <code>docker/.env</code>도 따로 보관하세요. 정기 백업 설정과 새 서버로 옮기는 방법은 <code>SELF_HOSTED_GUIDE.md</code> 10장에 있습니다.</p>
+				<p><code>docker/</code> 디렉터리에서 <code>./backup.sh</code>를 실행하면 DB와 첨부 파일이 <code>backups/&lt;시각&gt;/</code>에 저장됩니다. 서버가 실행 중일 때 할 수 있습니다. 복원은 <code>./restore.sh backups/&lt;시각&gt; --yes</code>이고, 현재 데이터를 모두 백업 내용으로 바꿉니다. <code>docker/.env</code>도 따로 보관하세요. 정기 백업 설정과 새 서버로 옮기는 방법은 <code>SELF_HOSTED_GUIDE.md</code> 10장에 있습니다.</p>
 				<p>자체 가입(Sign Up)이 기본적으로 열려 있어, 사용자는 관리자 없이도 <a href="/register.php">가입 페이지</a>에서 직접 계정을 만들 수 있습니다.</p>
 				<h3>로그인 주소 설정 (<code>ZOTERO_BASE_URL</code>)</h3>
 				<p>클라이언트가 로그인 시 여는 주소는 서버의 <code>ZOTERO_BASE_URL</code>에서 나옵니다. 기본값(<code>http://localhost:8080/</code>)이면 다른 PC의 클라이언트가 자기 localhost를 열어 실패합니다. <code>docker/.env</code>에서 클라이언트가 접속 가능한 실제 주소(<strong>끝 슬래시 포함</strong>)로 바꾼 뒤 설정을 재생성하세요:</p>
@@ -349,27 +372,29 @@ ZOTERO_BASE_URL=http://&lt;서버주소&gt;:8080/
 docker compose up -d php-fpm
 docker compose exec php-fpm rm -f include/config/config.inc.php
 docker compose restart php-fpm</div>
-				<p style="font-size:13px;color:#666">확인: <code>docker compose exec php-fpm grep BASE_URI include/config/config.inc.php</code> 결과가 실제 주소로 나오면 됩니다.</p>
+				<p style="font-size:13px;color:#666">확인: <code>docker compose exec php-fpm grep BASE_URI include/config/config.inc.php</code> 결과에 실제 주소가 나오는지 확인합니다.</p>
 			</section>
 		</main>
 
 		<!-- ══════════════ English ══════════════ -->
 		<main class="content" data-lang="en">
 			<h1>User Guide</h1>
-			<p class="lede">How to use this self-hosted Zotero server — create an account, browse your library in the browser, and sync the Zotero desktop app.</p>
+			<p class="lede">How to use this self-hosted Zotero server: creating an account, browsing your library in the browser, and syncing the Zotero desktop app.</p>
 
 			<div class="note warn">
 				<strong>What syncs?</strong> Your <strong>references, collections, tags, notes, and saved searches</strong> always sync. <strong>Attached files and PDFs</strong> sync only if your server admin has turned on file storage. Ask your admin whether it's on.
 			</div>
 
-			<div class="note warn backup-note"><strong>⚠️ Back up before you sync.</strong> Before your first sync to this server, we strongly recommend exporting your existing library as a <strong>Zotero RDF</strong> backup. See <a href="#client">3. Sync the desktop app</a> for how.</div>
+			<div class="note warn backup-note"><strong>⚠️ Back up before you sync.</strong> Before your first sync to this server, export your existing library as a <strong>Zotero RDF</strong> backup. See <a href="#client">3. Sync the desktop app</a> for how.</div>
+
+			<div class="note plugin-note"><strong>Connecting the desktop app:</strong> after you create an account, install this server's Zotero plugin. It sets the server address in Zotero.<br><a href="/zotero-plugin.php" class="cta">Download the Zotero plugin (.xpi)</a><a href="#client-plugin" class="cta secondary">How to install</a></div>
 
 			<section id="basics">
 				<h2><span class="step">0</span> New to Zotero?</h2>
 				<p>If you've never used Zotero before, it's worth learning the basics of Zotero itself before setting up this server. These two resources are enough to get started:</p>
 				<ul>
-					<li><strong>Explore the official site</strong> — see what Zotero is and what it does at <a href="https://www.zotero.org" target="_blank" rel="noopener">zotero.org</a>.</li>
-					<li><strong>Watch a quick intro</strong> — a short video and a playlist walk through the overall workflow.</li>
+					<li><strong>Explore the official site</strong>: see what Zotero is and what it does at <a href="https://www.zotero.org" target="_blank" rel="noopener">zotero.org</a>.</li>
+					<li><strong>Watch a quick intro</strong>: a short video and a playlist walk through the overall workflow.</li>
 				</ul>
 				<div class="video-links"><a href="https://www.youtube.com/watch?v=JG7Uq_JFDzE" target="_blank" rel="noopener" class="cta secondary"><svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8z"/><path fill="#fff" d="M9.6 15.6V8.4l6.2 3.6z"/></svg><span class="yt-label">Intro video</span><span class="yt-arrow">→</span></a><a href="https://www.youtube.com/playlist?list=PLbkhiRA2P3qKVmNpZPNDkK0Aede2Hs_Fm" target="_blank" rel="noopener" class="cta secondary"><svg class="yt-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF0000" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8z"/><path fill="#fff" d="M9.6 15.6V8.4l6.2 3.6z"/></svg><span class="yt-label">Video playlist</span><span class="yt-arrow">→</span></a></div>
 				<div class="note">Once you're comfortable with the basics, start the server setup at <a href="#start">1. Create an account</a> below.</div>
@@ -380,30 +405,30 @@ docker compose restart php-fpm</div>
 				<p>You need a username and password before you can sign in anywhere. Anyone with access to this server can self-register.</p>
 				<ol>
 					<li>Open the sign-up page and fill in a <strong>username, email, and password</strong>.</li>
-					<li>Submit — your personal library and an API key are created automatically.</li>
-					<li>You'll be signed straight into the Web Library.</li>
+					<li>Submit. This creates your personal library and an API key.</li>
+					<li>You're then signed in to the Web Library.</li>
 				</ol>
 				<div class="note"><strong>Rules:</strong> username 3–32 chars (letters, digits, <code>. _ -</code>), password at least <strong>8 characters</strong>, and a valid email address.</div>
 				<p><a href="/register.php" class="cta">Create your account →</a></p>
-				<p style="font-size:14px;color:#666">Already registered? Just <a href="/library/">sign in to the Web Library</a> with the same username and password.</p>
+				<p style="font-size:14px;color:#666">If you already have an account, <a href="/library/">sign in to the Web Library</a> with the same username and password.</p>
 			</section>
 
 			<section id="weblib">
 				<h2><span class="step">2</span> Browse in the Web Library</h2>
-				<p>The Web Library is a read-and-browse view of your references in the browser — no install required.</p>
+				<p>The Web Library shows your references in the browser for viewing and exporting. It needs no installation.</p>
 				<p><a href="/library/" class="cta secondary">Open Web Library</a></p>
 				<h3>What you can do</h3>
 				<ul>
-					<li><strong>Three-panel layout</strong> — collections on the left, the item list in the middle, item details on the right.</li>
-					<li><strong>Switch libraries</strong> — your personal library and any group libraries you belong to.</li>
-					<li><strong>Filter &amp; search</strong> — narrow by tag, or search title / creator / year.</li>
-					<li><strong>Sort &amp; choose columns</strong> — click a column header to sort; pick which columns are visible (saved in your browser).</li>
-					<li><strong>Item details</strong> — Info, Notes, Annotations, and Tags tabs for the selected item.</li>
-					<li><strong>Attachments</strong> — click the chevron (›) before an item to list its attachments and notes underneath, with the file size when the PDF is on the server.</li>
-					<li><strong>View PDFs</strong> — select an item or its PDF and click <strong>View PDF</strong> (or double-click the PDF row) to open it inside the web library. Highlights, underlines, notes and drawings made in the Zotero app show on the pages; click one in the list on the left or in the Annotations tab to jump to it. You can select and copy text, zoom (Ctrl +/−) and move between pages. You can't add annotations on the web.</li>
-					<li><strong>Delete a PDF page</strong> — go to a page you don't need, such as a cover page, click <strong>Delete page</strong> and confirm. The file on the server is replaced, and Zotero on your other computers downloads the new one at the next sync. Annotations on that page are deleted too; the others stay where they belong. There's no undo, so save the original with <strong>Open in tab</strong> first if you may need it. In groups, the button shows only for members who can edit both the library and its files.</li>
-					<li><strong>Jump to the desktop app</strong> — <strong>Show in Zotero</strong> selects the item in the Zotero app, and <strong>Open in Zotero</strong> on a PDF opens it in the app's PDF reader. The item must have synced to this computer, and the browser asks before opening Zotero the first time.</li>
-					<li><strong>Export</strong> — right-click an item or collection to export to BibTeX, BibLaTeX, RIS, CSL JSON, or CSV.</li>
+					<li><strong>Three-panel layout</strong>: collections on the left, the item list in the middle, item details on the right.</li>
+					<li><strong>Switch libraries</strong>: your personal library and any group libraries you belong to.</li>
+					<li><strong>Filter &amp; search</strong>: narrow by tag, or search title / creator / year.</li>
+					<li><strong>Sort &amp; choose columns</strong>: click a column header to sort; pick which columns are visible (saved in your browser).</li>
+					<li><strong>Item details</strong>: Info, Notes, Annotations, and Tags tabs for the selected item.</li>
+					<li><strong>Attachments</strong>: click the chevron (›) before an item to list its attachments and notes underneath, with the file size when the PDF is on the server.</li>
+					<li><strong>View PDFs</strong>: select an item or its PDF and click <strong>View PDF</strong> (or double-click the PDF row) to open it inside the web library. Highlights, underlines, notes and drawings made in the Zotero app show on the pages; click one in the list on the left or in the Annotations tab to jump to it. You can select and copy text, zoom (Ctrl +/−) and move between pages. You can't add annotations on the web.</li>
+					<li><strong>Delete a PDF page</strong>: go to a page you don't need, such as a cover page, click <strong>Delete page</strong> and confirm. The file on the server is replaced, and Zotero on your other computers downloads the new one at the next sync. Annotations on that page are deleted too; the others stay where they belong. There's no undo, so save the original with <strong>Open in tab</strong> first if you may need it. In groups, the button shows only for members who can edit both the library and its files.</li>
+					<li><strong>Jump to the desktop app</strong>: <strong>Show in Zotero</strong> selects the item in the Zotero app, and <strong>Open in Zotero</strong> on a PDF opens it in the app's PDF reader. The item must have synced to this computer, and the browser asks before opening Zotero the first time.</li>
+					<li><strong>Export</strong>: right-click an item or collection to export to BibTeX, BibLaTeX, RIS, CSL JSON, or CSV.</li>
 				</ul>
 				<h3>Sign in / sign out</h3>
 				<ul>
@@ -417,22 +442,26 @@ docker compose restart php-fpm</div>
 				<h2><span class="step">3</span> Sync the desktop app</h2>
 				<p>Point the Zotero desktop app at this server so it syncs here instead of zotero.org. This is a one-time setup. Works on <strong>Zotero 7 or newer</strong>; the latest version is recommended (checked with Zotero 10.0.9).</p>
 
-				<div class="note warn"><strong>Back up before you sync.</strong> Before switching servers or syncing for the first time, export your existing library as a backup — in Zotero: <span class="kbd">File</span> → <span class="kbd">Export Library…</span> → choose <strong>Zotero RDF</strong>. If anything goes wrong, you can restore from that file.</div>
-				<h3>This server's address</h3>
-				<div class="url-box"><span class="server-url">…</span><button class="copy" onclick="copyServer(this)">Copy</button></div>
+				<div class="note warn"><strong>Back up before you sync.</strong> Before switching servers or syncing for the first time, export your existing library as a backup. In Zotero: <span class="kbd">File</span> → <span class="kbd">Export Library…</span> → choose <strong>Zotero RDF</strong>. If anything goes wrong, you can restore from that file.</div>
 
-				<h3 class="substep-h3"><span class="substep">A</span>Point Zotero at this server</h3>
-				<p>Install this server's Zotero plugin and the server address is set for you.</p>
+				<h3 class="substep-h3"><span class="substep">1</span>Point Zotero at this server</h3>
+				<p>Use one of the two options below. <strong>Option B</strong> is for when you can't install the plugin.</p>
+				<div class="method method-a" id="client-plugin">
+				<h4 class="method-h"><span class="method-tag">Option A</span>Install the plugin <span class="rec">recommended</span></h4>
+				<p>The plugin sets Zotero to sync with this server.</p>
 				<p><a href="/zotero-plugin.php" class="cta">Download the Zotero plugin (.xpi)</a></p>
 				<ol>
-					<li>Download <code>zotero-selfhosted-server.xpi</code> with the button above. (Just save it; don't open it in the browser.)</li>
+					<li>Download <code>zotero-selfhosted-server.xpi</code> with the button above. (Save it; don't open it in the browser.)</li>
 					<li>In Zotero, open <span class="kbd">Tools</span> → <span class="kbd">Plugins</span>.</li>
 					<li>Click the gear (⚙) at the top right → <strong>Install Plugin From File…</strong> and choose the downloaded file. (Or drag the file onto the Plugins window.)</li>
-					<li>When <strong>Self-hosted Zotero server</strong> shows in the list, you're done. No restart needed: go straight to <strong>Sign in</strong> below.</li>
+					<li>When <strong>Self-hosted Zotero server</strong> appears in the list, it's installed. Continue to <strong>Sign in</strong> below; no restart is required.</li>
 				</ol>
-				<div class="note">The plugin sets the server address (<code>api.url</code>) and turns off streaming (<code>streaming.enabled</code>) for you. They stay set when Zotero updates, and removing the plugin puts Zotero back to zotero.org.</div>
-				<details class="manual-setup">
-				<summary>Set it up by hand instead (without the plugin)</summary>
+				<div class="note">The plugin sets the server address (<code>api.url</code>) and turns off streaming (<code>streaming.enabled</code>). The settings stay when Zotero updates; removing the plugin restores the zotero.org settings.</div>
+				</div>
+				<details class="method" id="client-manual">
+				<summary><span class="method-tag secondary">Option B</span>Set it up by hand <span class="hint">if you can't use the plugin</span></summary>
+				<p><strong>This server's address</strong></p>
+				<div class="url-box"><span class="server-url">…</span><button class="copy" onclick="copyServer(this)">Copy</button></div>
 				<ol>
 					<li>In Zotero, open <span class="kbd">Edit</span> → <span class="kbd">Settings</span> (on macOS: <span class="kbd">Zotero</span> → <span class="kbd">Settings</span>).</li>
 					<li>Go to the <strong>Advanced</strong> tab → <strong>Config Editor</strong>, and accept the warning.</li>
@@ -466,7 +495,7 @@ docker compose restart php-fpm</div>
 				<p>Restart Zotero after changing these.</p>
 				</details>
 
-				<h3 class="substep-h3"><span class="substep">B</span>Sign in</h3>
+				<h3 class="substep-h3"><span class="substep">2</span>Sign in</h3>
 				<ol>
 					<li>Open <span class="kbd">Settings</span> → <strong>Account</strong> (called <strong>Sync</strong> in Zotero 9 and earlier).</li>
 					<li>Click <strong>Log In</strong>. Zotero opens a login page in your browser.</li>
@@ -501,7 +530,7 @@ docker compose restart php-fpm</div>
 				<h2><span class="step">4</span> Group libraries</h2>
 				<p>Group libraries let several people share one collection of references.</p>
 				<ul>
-					<li>Groups you're a member of appear automatically — in the desktop app's left pane and in the Web Library's library switcher.</li>
+					<li>Groups you belong to appear in the desktop app's left pane and in the Web Library's library switcher.</li>
 					<li>Whether you can edit a group's library depends on your role (member / admin / owner) and the group's settings.</li>
 					<li>To be added to a group, ask the group owner or an administrator.</li>
 				</ul>
@@ -510,9 +539,9 @@ docker compose restart php-fpm</div>
 					<p>You can create a group yourself from the <strong>Groups</strong> tab on your <a href="/account.php">Account</a> page.</p>
 					<ol>
 						<li>Enter a <strong>group name</strong>.</li>
-						<li>Choose the <strong>membership type</strong> — <em>Public</em> (anyone can view it online) or <em>Private Membership</em> (only invited members can view and join).</li>
-						<li>Set <strong>library editing</strong> — All Members or Admins Only.</li>
-						<li>If the server has file storage, also set <strong>File Editing</strong> — who can add and change attached files such as PDFs. The default is All Members. Public groups with open membership can't store files.</li>
+						<li>Choose the <strong>membership type</strong>: <em>Public</em> (anyone can view it online) or <em>Private Membership</em> (only invited members can view and join).</li>
+						<li>Set <strong>library editing</strong>: All Members or Admins Only.</li>
+						<li>If the server has file storage, also set <strong>File Editing</strong>, which controls who can add and change attached files such as PDFs. The default is All Members. Public groups with open membership can't store files.</li>
 						<li>Add an optional <strong>description</strong>, then click <strong>Create Group</strong>.</li>
 						<li>After it's created, add other users from the group's <strong>member management</strong>; the group then appears in their libraries too.</li>
 					</ol>
@@ -521,7 +550,7 @@ docker compose restart php-fpm</div>
 
 			<section id="apikeys">
 				<h2><span class="step">5</span> API keys <span style="font-size:13px;color:#aaa;font-weight:400">advanced</span></h2>
-				<p>An API key lets scripts or third-party tools read and write your library through the Zotero Web API. You normally don't need this — the desktop app and Web Library handle keys for you.</p>
+				<p>An API key lets scripts or third-party tools read and write your library through the Zotero Web API. The desktop app and Web Library create their keys when you sign in, so you only need one for scripts or other tools.</p>
 				<ul>
 					<li>View and create keys on your <a href="/account.php">Account</a> page, under <strong>API Keys</strong>.</li>
 					<li>Send the key with each request as a <code>Zotero-API-Key</code> header, e.g. <code>GET /users/&lt;id&gt;/items</code>.</li>
@@ -541,13 +570,13 @@ docker compose restart php-fpm</div>
 				<h3>I can't upload PDFs to a group.</h3>
 				<p>The group's File Editing may be set to admins only, or turned off. Ask the group owner to change File Editing in the group's settings.</p>
 				<h3>Sync fails right after setup.</h3>
-				<p>Double-check <code>extensions.zotero.api.url</code> matches the address above, that <code>streaming.enabled</code> is <code>false</code>, and that you restarted Zotero. Make sure you can open this site in the same browser Zotero uses for sign-in.</p>
+				<p>If you used the plugin, check that <strong>Self-hosted Zotero server</strong> is enabled in <span class="kbd">Tools</span> → <span class="kbd">Plugins</span>. If you set it up by hand, double-check <code>extensions.zotero.api.url</code> matches the address above, that <code>streaming.enabled</code> is <code>false</code>, and that you restarted Zotero. Make sure you can open this site in the same browser Zotero uses for sign-in.</p>
 				<h3>Clicking sign-in in the client opens a <code>localhost</code> page.</h3>
 				<p>That's a server-side setting. The login URL the client opens comes from the server (<code>ZOTERO_BASE_URL</code>); if it's left at the default <code>http://localhost:8080/</code>, the client opens localhost. An <strong>administrator</strong> needs to set <code>ZOTERO_BASE_URL</code> in <code>docker/.env</code> to the real address clients can reach (with a trailing <code>/</code>, e.g. <code>http://server-ip:8080/</code>) and regenerate the config. (See the admin section below.)</p>
 				<h3>Do I sign in with my username or email?</h3>
 				<p>Either works. You can sign in with the username or the email you registered with.</p>
 				<h3>I forgot my password.</h3>
-				<p>There's no self-service reset. Ask an administrator (internal messenger ID <strong>sungh20.kim</strong> · <a href="mailto:sungh20.kim@samsung.com">sungh20.kim@samsung.com</a>) to set a new password for you.</p>
+				<p>There's no self-service reset. Ask an administrator (internal messenger ID <strong>sungh20.kim</strong> · <a href="mailto:sungh20.kim@samsung.com">sungh20.kim@samsung.com</a>) to set a new password.</p>
 				<h3>Can I use my official zotero.org account?</h3>
 				<p>No. This is a separate, self-hosted server. Register an account here; it's independent of zotero.org.</p>
 			</section>
@@ -619,10 +648,19 @@ function copyServer(btn) {
 }
 
 // ── 목차 부드러운 스크롤 ───────────────────────────────────────────
-document.querySelectorAll('.toc a').forEach(function (a) {
+// Both languages are in the page with the same ids, so look inside the
+// visible one; a folded <details> target (B. set up by hand) is opened.
+function goTo(hash, smooth) {
+	var main = document.querySelector('main.content[data-lang="' + currentLang + '"]');
+	var target = main && hash.length > 1 ? main.querySelector(hash) : null;
+	if (!target) return false;
+	if (target.tagName === 'DETAILS') target.open = true;
+	target.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+	return true;
+}
+document.querySelectorAll('.toc a, .content a[href^="#"]').forEach(function (a) {
 	a.addEventListener('click', function (e) {
-		var target = document.querySelector(a.getAttribute('href'));
-		if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+		if (goTo(a.getAttribute('href'), true)) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); }
 	});
 });
 
@@ -630,6 +668,7 @@ document.querySelectorAll('.toc a').forEach(function (a) {
 var saved = 'ko';
 try { saved = localStorage.getItem('manual_lang') || 'ko'; } catch (e) {}
 setLang(saved);
+if (location.hash) goTo(location.hash, false);
 </script>
 <script src="/nav.js"></script>
 </body>
